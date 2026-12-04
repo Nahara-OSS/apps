@@ -44,6 +44,24 @@ macro_rules! vec_struct {
             pub fn len(self) -> $typaram {
                 self.len_sqr().sqrt()
             }
+
+            /// Raise each element in vector by some exponent
+            #[inline]
+            pub fn pow(self, exp: Self) -> Self {
+                Self {
+                    $ifname: self.$ifname.powf(exp.$ifname),
+                    $($fname: self.$fname.powf(exp.$fname)),*
+                }
+            }
+
+            /// Raise all elements in vector by some exponent
+            #[inline]
+            pub fn pow_all(self, exp: $typaram) -> Self {
+                Self {
+                    $ifname: self.$ifname.powf(exp),
+                    $($fname: self.$fname.powf(exp)),*
+                }
+            }
         }
 
         impl<$typaram> From<$sname<$typaram>> for ($ityparam2, $($typaram2),*) {
