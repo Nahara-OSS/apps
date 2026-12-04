@@ -45,21 +45,14 @@ macro_rules! vec_struct {
                 self.len_sqr().sqrt()
             }
 
-            /// Raise each element in vector by some exponent
+            /// Raise each element in vector by respective exponent in other vector
             #[inline]
-            pub fn pow(self, exp: Self) -> Self {
+            pub fn pow(self, exp: impl Into<Self>) -> Self {
+                let exp = exp.into();
+
                 Self {
                     $ifname: self.$ifname.powf(exp.$ifname),
                     $($fname: self.$fname.powf(exp.$fname)),*
-                }
-            }
-
-            /// Raise all elements in vector by some exponent
-            #[inline]
-            pub fn pow_all(self, exp: $typaram) -> Self {
-                Self {
-                    $ifname: self.$ifname.powf(exp),
-                    $($fname: self.$fname.powf(exp)),*
                 }
             }
         }
@@ -76,6 +69,16 @@ macro_rules! vec_struct {
             fn from(value: ($ityparam2, $($typaram2),*)) -> Self {
                 let ($ifname, $($fname),*) = value;
                 Self { $ifname, $($fname),* }
+            }
+        }
+
+        impl<$typaram: Copy> From<$typaram> for $sname<$typaram> {
+            #[inline]
+            fn from(value: $typaram) -> Self {
+                Self {
+                    $ifname: value,
+                    $($fname: value),*
+                }
             }
         }
 
