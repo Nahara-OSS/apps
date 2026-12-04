@@ -55,6 +55,36 @@ impl<E: Zero + One> Default for Mat4x4<E> {
     }
 }
 
+impl<E> From<((E, E, E, E), (E, E, E, E), (E, E, E, E), (E, E, E, E))> for Mat4x4<E> {
+    #[inline]
+    fn from(value: ((E, E, E, E), (E, E, E, E), (E, E, E, E), (E, E, E, E))) -> Self {
+        let (m1, m2, m3, m4) = value;
+        let (m11, m12, m13, m14) = m1;
+        let (m21, m22, m23, m24) = m2;
+        let (m31, m32, m33, m34) = m3;
+        let (m41, m42, m43, m44) = m4;
+
+        Self {
+            m11,
+            m21,
+            m31,
+            m41,
+            m12,
+            m22,
+            m32,
+            m42,
+            m13,
+            m23,
+            m33,
+            m43,
+            m14,
+            m24,
+            m34,
+            m44,
+        }
+    }
+}
+
 impl<E: Zero + One> Mat4x4<E> {
     /// Create a new translation matrix
     ///
@@ -271,6 +301,27 @@ impl<E: Zero + One> Default for Mat3x3<E> {
             m13: E::zero(),
             m23: E::zero(),
             m33: E::one(),
+        }
+    }
+}
+
+impl<E> From<((E, E, E), (E, E, E), (E, E, E))> for Mat3x3<E> {
+    fn from(value: ((E, E, E), (E, E, E), (E, E, E))) -> Self {
+        let (m1, m2, m3) = value;
+        let (m11, m12, m13) = m1;
+        let (m21, m22, m23) = m2;
+        let (m31, m32, m33) = m3;
+
+        Self {
+            m11,
+            m21,
+            m31,
+            m12,
+            m22,
+            m32,
+            m13,
+            m23,
+            m33,
         }
     }
 }
