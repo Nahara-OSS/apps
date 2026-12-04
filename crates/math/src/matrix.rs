@@ -2,7 +2,7 @@ use std::ops::{Add, Mul};
 
 use num_traits::{Float, One, Zero};
 
-use crate::vector::{Vec3, Vec4};
+use crate::vector::{Vec2, Vec3, Vec4};
 
 /// 4D matrix
 ///
@@ -84,7 +84,7 @@ impl<E: Zero + One> Mat4x4<E> {
         }
     }
 
-    /// Create a new 3D scale matrix
+    /// Create a new scale matrix
     ///
     /// The new scale matrix is created from 3D vector, which scale the first 3 axes: X, Y and Z. The W axis
     /// remains scaled at 100%.
@@ -145,8 +145,8 @@ impl<E: Zero> Mat4x4<E> {
 impl<E: Float> Mat4x4<E> {
     /// Create a new rotation matrix
     ///
-    /// The matrix will rotate the points along the provided axis. Note that the axis value will not be
-    /// normalized when calculating.
+    /// The matrix will rotate the points along the provided axis. Note that the axis value will not be normalized when
+    /// calculating.
     #[inline]
     pub fn rotate(axis: impl Into<Vec3<E>>, angle: E) -> Self {
         let Vec3 { x, y, z } = axis.into();
@@ -183,8 +183,6 @@ where
 
     #[inline]
     fn mul(self, rhs: Self) -> Self::Output {
-        // TODO: SIMD matrix multiplication
-
         Self {
             m11: self.m11 * rhs.m11 + self.m12 * rhs.m21 + self.m13 * rhs.m31 + self.m14 * rhs.m41,
             m21: self.m21 * rhs.m11 + self.m22 * rhs.m21 + self.m23 * rhs.m31 + self.m24 * rhs.m41,
@@ -246,12 +244,196 @@ where
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Mat3x3<E> {
+    pub m11: E,
+    pub m21: E,
+    pub m31: E,
+    pub m12: E,
+    pub m22: E,
+    pub m32: E,
+    pub m13: E,
+    pub m23: E,
+    pub m33: E,
+}
+
+impl<E: Zero + One> Default for Mat3x3<E> {
+    #[inline]
+    fn default() -> Self {
+        Self {
+            m11: E::one(),
+            m21: E::zero(),
+            m31: E::zero(),
+            m12: E::zero(),
+            m22: E::one(),
+            m32: E::zero(),
+            m13: E::zero(),
+            m23: E::zero(),
+            m33: E::one(),
+        }
+    }
+}
+
+impl<E: Zero + One> Mat3x3<E> {
+    /// Create a new translation matrix
+    ///
+    /// Translation values are placed at [Mat3x3::m13] and [Mat3x3::m23] for X and Z respectively.
+    #[inline]
+    pub fn translate(vec: impl Into<Vec2<E>>) -> Self {
+        let Vec2 { x, y } = vec.into();
+
+        Self {
+            m11: E::one(),
+            m21: E::zero(),
+            m31: E::zero(),
+            m12: E::zero(),
+            m22: E::one(),
+            m32: E::zero(),
+            m13: x,
+            m23: y,
+            m33: E::one(),
+        }
+    }
+
+    /// Create a new scale matrix
+    ///
+    /// The new scale matrix is created from 3D vector, which scale the first 2 axes: X and Z. The Z axis remains scaled
+    /// at 100%.
+    #[inline]
+    pub fn scale(vec: impl Into<Vec2<E>>) -> Self {
+        let Vec2 { x, y } = vec.into();
+
+        Self {
+            m11: x,
+            m21: E::zero(),
+            m31: E::zero(),
+            m12: E::zero(),
+            m22: y,
+            m32: E::zero(),
+            m13: E::zero(),
+            m23: E::zero(),
+            m33: E::one(),
+        }
+    }
+}
+
+impl<E: Zero> Mat3x3<E> {
+    /// Create a new scale matrix
+    ///
+    /// The new scale matrix is created from 3D vector, which scale all 3 axes.
+    #[inline]
+    pub fn scale3(vec: impl Into<Vec3<E>>) -> Self {
+        let Vec3 { x, y, z } = vec.into();
+
+        Self {
+            m11: x,
+            m21: E::zero(),
+            m31: E::zero(),
+            m12: E::zero(),
+            m22: y,
+            m32: E::zero(),
+            m13: E::zero(),
+            m23: E::zero(),
+            m33: z,
+        }
+    }
+}
+
+impl<E: Float> Mat3x3<E> {
+    /// Create a new rotation matrix
+    ///
+    /// The matrix will rotate the points along the provided axis. Note that the axis value will not be normalized when
+    /// calculating.
+    #[inline]
+    pub fn rotate(axis: impl Into<Vec3<E>>, angle: E) -> Self {
+        let Vec3 { x, y, z } = axis.into();
+        let s = angle.sin();
+        let c = angle.cos();
+        let t = E::one() - c;
+
+        Self {
+            m11: x * x * t + c,
+            m21: x * y * t + z * s,
+            m31: x * z * t - y * s,
+            m12: y * x * t - z * s,
+            m22: y * y * t + c,
+            m32: y * z * t + x * s,
+            m13: z * x * t + y * s,
+            m23: z * y * t - x * s,
+            m33: z * z * t + c,
+        }
+    }
+}
+
+impl<E> Mul for Mat3x3<E>
+where
+    E: Add<Output = E> + Mul<Output = E> + Copy,
+{
+    type Output = Self;
+
+    #[inline]
+    fn mul(self, rhs: Self) -> Self::Output {
+        Self {
+            m11: self.m11 * rhs.m11 + self.m12 * rhs.m21 + self.m13 * rhs.m31,
+            m21: self.m21 * rhs.m11 + self.m22 * rhs.m21 + self.m23 * rhs.m31,
+            m31: self.m31 * rhs.m11 + self.m32 * rhs.m21 + self.m33 * rhs.m31,
+
+            m12: self.m11 * rhs.m12 + self.m12 * rhs.m22 + self.m13 * rhs.m32,
+            m22: self.m21 * rhs.m12 + self.m22 * rhs.m22 + self.m23 * rhs.m32,
+            m32: self.m31 * rhs.m12 + self.m32 * rhs.m22 + self.m33 * rhs.m32,
+
+            m13: self.m11 * rhs.m13 + self.m12 * rhs.m23 + self.m13 * rhs.m33,
+            m23: self.m21 * rhs.m13 + self.m22 * rhs.m23 + self.m23 * rhs.m33,
+            m33: self.m31 * rhs.m13 + self.m32 * rhs.m23 + self.m33 * rhs.m33,
+        }
+    }
+}
+
+impl<E> Mul<Vec3<E>> for Mat3x3<E>
+where
+    E: Add<Output = E> + Mul<Output = E> + Copy,
+{
+    type Output = Vec3<E>;
+
+    #[inline]
+    fn mul(self, rhs: Vec3<E>) -> Self::Output {
+        let Vec3 { x, y, z } = rhs;
+
+        Vec3::<E> {
+            x: x * self.m11 + y * self.m12 + z * self.m13,
+            y: x * self.m21 + y * self.m22 + z * self.m23,
+            z: x * self.m31 + y * self.m32 + z * self.m33,
+        }
+    }
+}
+
+impl<E> Mul<Mat3x3<E>> for Vec3<E>
+where
+    E: Add<Output = E> + Mul<Output = E> + Copy,
+{
+    type Output = Vec3<E>;
+
+    fn mul(self, rhs: Mat3x3<E>) -> Self::Output {
+        let Vec3 { x, y, z } = self;
+
+        Vec3::<E> {
+            x: x * rhs.m11 + y * rhs.m21 + z * rhs.m31,
+            y: x * rhs.m12 + y * rhs.m22 + z * rhs.m32,
+            z: x * rhs.m13 + y * rhs.m23 + z * rhs.m33,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use crate::{matrix::Mat4x4, vector::Vec4};
+    use crate::{
+        matrix::{Mat3x3, Mat4x4},
+        vector::{Vec3, Vec4},
+    };
 
     #[test]
-    fn mul_test() {
+    fn mul_4x4_test() {
         let point = Vec4::from((1.0, 0.0, 0.0, 1.0));
 
         // translate (-1)
@@ -265,5 +447,22 @@ mod tests {
         // translate (+2) -> scale (x2) -> translate (-1)
         let transform = transform * Mat4x4::<f32>::translate((1.0, 0.0, 0.0));
         assert_eq!((3.0, 0.0, 0.0, 1.0), (transform * point).into());
+    }
+
+    #[test]
+    fn mul_3x3_test() {
+        let point = Vec3::from((1.0, 0.0, 1.0));
+
+        // translate (-1)
+        let transform = Mat3x3::translate((-1.0, 0.0));
+        assert_eq!((0.0, 0.0, 1.0), (transform * point).into());
+
+        // scale (x2) -> translate (-1)
+        let transform = transform * Mat3x3::<f32>::scale((2.0, 2.0));
+        assert_eq!((1.0, 0.0, 1.0), (transform * point).into());
+
+        // translate (+2) -> scale (x2) -> translate (-1)
+        let transform = transform * Mat3x3::<f32>::translate((1.0, 0.0));
+        assert_eq!((3.0, 0.0, 1.0), (transform * point).into());
     }
 }
