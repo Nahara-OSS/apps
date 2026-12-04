@@ -84,6 +84,68 @@ macro_rules! vec_struct {
             }
         }
 
+        impl<$typaram: PartialOrd> $sname<$typaram> {
+            /// Compare each element
+            #[inline]
+            pub fn lt(self, rhs: impl Into<Self>) -> $sname<bool> {
+                let rhs = rhs.into();
+
+                $sname {
+                    $ifname: self.$ifname < rhs.$ifname,
+                    $($fname: self.$fname < rhs.$fname),*
+                }
+            }
+
+            /// Compare each element
+            #[inline]
+            pub fn lq(self, rhs: impl Into<Self>) -> $sname<bool> {
+                let rhs = rhs.into();
+
+                $sname {
+                    $ifname: self.$ifname <= rhs.$ifname,
+                    $($fname: self.$fname <= rhs.$fname),*
+                }
+            }
+
+            /// Compare each element
+            #[inline]
+            pub fn gt(self, rhs: impl Into<Self>) -> $sname<bool> {
+                let rhs = rhs.into();
+
+                $sname {
+                    $ifname: self.$ifname > rhs.$ifname,
+                    $($fname: self.$fname > rhs.$fname),*
+                }
+            }
+
+            /// Compare each element
+            #[inline]
+            pub fn ge(self, rhs: impl Into<Self>) -> $sname<bool> {
+                let rhs = rhs.into();
+
+                $sname {
+                    $ifname: self.$ifname >= rhs.$ifname,
+                    $($fname: self.$fname >= rhs.$fname),*
+                }
+            }
+        }
+
+        impl $sname<bool> {
+            /// `true` when all elements are `true`
+            pub fn all(self) -> bool {
+                let result = self.$ifname;
+                $(let result = result && self.$fname;)*
+                result
+            }
+
+            /// `true` when at least 1 element is `true`
+            pub fn some(self) -> bool {
+                let result = self.$ifname;
+                $(let result = result || self.$fname;)*
+                result
+            }
+        }
+
         impl<$typaram> From<$sname<$typaram>> for ($ityparam2, $($typaram2),*) {
             #[inline]
             fn from(value: $sname<$typaram>) -> Self {
