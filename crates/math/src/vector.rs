@@ -1,85 +1,190 @@
 use std::ops::{Add, Div, Mul, Sub};
 
+use num_traits::{Float, One, Zero};
+
 macro_rules! vec_struct {
-    ($sname:ident<$typaram:ident> { $($fname:ident: $typaram2:ty),* }) => {
+    ($sname:ident<$typaram:ident> {
+        $ifname:ident: $ityparam2:ty,
+        $($fname:ident: $typaram2:ty),*
+    }) => {
         #[repr(C)]
         #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
         pub struct $sname<$typaram> {
+            pub $ifname: $ityparam2,
             $(pub $fname: $typaram2),*
         }
 
-        impl<$typaram> From<$sname<$typaram>> for ($($typaram2),*) {
+        impl<$typaram: Add<Output = $typaram>> $sname<$typaram> {
+            /// Calculate sum of all elements in vector
+            #[inline]
+            pub fn sum(self) -> $typaram {
+                self.$ifname $(+ self.$fname)*
+            }
+        }
+
+        impl<$typaram: Add<Output = $typaram> + Mul<Output = $typaram>> $sname<$typaram> {
+            /// Calculate dot product of 2 vectors
+            #[inline]
+            pub fn dot(a: Self, b: Self) -> $typaram {
+                a.$ifname * b.$ifname $(+ a.$fname * b.$fname)*
+            }
+        }
+
+        impl<$typaram: Add<Output = $typaram> + Mul<Output = $typaram> + Copy> $sname<$typaram> {
+            /// Calculate squared length of vector
+            #[inline]
+            pub fn len_sqr(self) -> $typaram {
+                self.$ifname * self.$ifname $(+ self.$fname * self.$fname)*
+            }
+        }
+
+        impl<$typaram: Float> $sname<$typaram> {
+            /// Calculate length of vector
+            #[inline]
+            pub fn len(self) -> $typaram {
+                self.len_sqr().sqrt()
+            }
+        }
+
+        impl<$typaram> From<$sname<$typaram>> for ($ityparam2, $($typaram2),*) {
             #[inline]
             fn from(value: $sname<$typaram>) -> Self {
-                ($(value.$fname),*)
+                (value.$ifname, $(value.$fname),*)
             }
         }
 
-        impl<$typaram> From<($($typaram2),*)> for $sname<$typaram> {
+        impl<$typaram> From<($ityparam2, $($typaram2),*)> for $sname<$typaram> {
             #[inline]
-            fn from(value: ($($typaram2),*)) -> Self {
-                let ($($fname),*) = value;
-                Self { $($fname),* }
+            fn from(value: ($ityparam2, $($typaram2),*)) -> Self {
+                let ($ifname, $($fname),*) = value;
+                Self { $ifname, $($fname),* }
             }
         }
 
-        impl<$typaram> Add for $sname<$typaram> where $typaram: Add<Output = $typaram> {
+        impl<$typaram: Zero> Zero for $sname<$typaram> {
+            #[inline]
+            fn zero() -> Self {
+                Self {
+                    $ifname: $typaram::zero(),
+                    $($fname: $typaram::zero()),*
+                }
+            }
+
+            #[inline]
+            fn is_zero(&self) -> bool {
+                self.x.is_zero() && self.y.is_zero()
+            }
+        }
+
+        impl<$typaram: One> One for $sname<$typaram> {
+            #[inline]
+            fn one() -> Self {
+                Self {
+                    $ifname: $typaram::one(),
+                    $($fname: $typaram::one()),*
+                }
+            }
+        }
+
+        impl<$typaram: Add<Output = $typaram>> Add for $sname<$typaram> {
             type Output = Self;
 
             #[inline]
             fn add(self, rhs: Self) -> Self::Output {
-                Self { $($fname: self.$fname + rhs.$fname),* }
+                Self {
+                    $ifname: self.$ifname + rhs.$ifname,
+                    $($fname: self.$fname + rhs.$fname),*
+                }
             }
         }
 
-        impl<$typaram> Sub for $sname<$typaram> where $typaram: Sub<Output = $typaram> {
+        impl<$typaram: Sub<Output = $typaram>> Sub for $sname<$typaram> {
             type Output = Self;
 
             #[inline]
             fn sub(self, rhs: Self) -> Self::Output {
-                Self { $($fname: self.$fname - rhs.$fname),* }
+                Self {
+                    $ifname: self.$ifname - rhs.$ifname,
+                    $($fname: self.$fname - rhs.$fname),*
+                }
             }
         }
 
-        impl<$typaram> Mul for $sname<$typaram> where $typaram: Mul<Output = $typaram> {
+        impl<$typaram: Mul<Output = $typaram>> Mul for $sname<$typaram> {
             type Output = Self;
 
             #[inline]
             fn mul(self, rhs: Self) -> Self::Output {
-                Self { $($fname: self.$fname * rhs.$fname),* }
+                Self {
+                    $ifname: self.$ifname * rhs.$ifname,
+                    $($fname: self.$fname * rhs.$fname),*
+                }
             }
         }
 
-        impl<$typaram> Div for $sname<$typaram> where $typaram: Div<Output = $typaram> {
+        impl<$typaram: Div<Output = $typaram>> Div for $sname<$typaram> {
             type Output = Self;
 
             #[inline]
             fn div(self, rhs: Self) -> Self::Output {
-                Self { $($fname: self.$fname / rhs.$fname),* }
+                Self {
+                    $ifname: self.$ifname / rhs.$ifname,
+                    $($fname: self.$fname / rhs.$fname),*
+                }
             }
         }
     };
 }
 
-macro_rules! impl_vec_len {
-    ($sname:ident<$type:ty>: ($v:ident) => $exp:expr) => {
-        impl $sname<$type> {
-            /// Get length of the vector
-            pub fn len(&self) -> $type {
-                let $v = self;
-                $exp
-            }
+vec_struct!(Vec2<E> {
+    x: E,
+    y: E
+});
+
+vec_struct!(Vec3<E> {
+    x: E,
+    y: E,
+    z: E
+});
+
+vec_struct!(Vec4<E> {
+    x: E,
+    y: E,
+    z: E,
+    w: E
+});
+
+impl<E: Sub<Output = E> + Mul<Output = E> + Copy> Vec3<E> {
+    /// Calculate cross product of 2 vectors
+    pub fn cross(a: Self, b: Self) -> Self {
+        Self {
+            x: a.y * b.z - a.z * b.y,
+            y: a.z * b.x - a.x * b.z,
+            z: a.x * b.y - a.y * b.x,
         }
-    };
+    }
 }
 
-vec_struct!(Vec2<E> { x: E, y: E });
-vec_struct!(Vec3<E> { x: E, y: E, z: E });
-vec_struct!(Vec4<E> { x: E, y: E, z: E, w: E });
+#[cfg(test)]
+mod tests {
+    use crate::vector::Vec3;
 
-impl_vec_len!(Vec2<f32>: (v) => f32::sqrt(v.x * v.x + v.y * v.y));
-impl_vec_len!(Vec3<f32>: (v) => f32::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
-impl_vec_len!(Vec4<f32>: (v) => f32::sqrt(v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w));
-impl_vec_len!(Vec2<f64>: (v) => f64::sqrt(v.x * v.x + v.y * v.y));
-impl_vec_len!(Vec3<f64>: (v) => f64::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
-impl_vec_len!(Vec4<f64>: (v) => f64::sqrt(v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w));
+    #[test]
+    fn vector_test() {
+        let a = Vec3::from((1, 2, 3));
+        let b = Vec3::from((2, 3, 4));
+        assert_eq!((1, 2, 3), a.into());
+        assert_eq!((2, 3, 4), b.into());
+        assert_eq!((1 + 2, 2 + 3, 3 + 4), (a + b).into());
+        assert_eq!((1 - 2, 2 - 3, 3 - 4), (a - b).into());
+        assert_eq!((1 * 2, 2 * 3, 3 * 4), (a * b).into());
+        assert_eq!((1 / 2, 2 / 3, 3 / 4), (a / b).into());
+        assert_eq!(1 + 2 + 3, a.sum());
+        assert_eq!(1 + 4 + 9, a.len_sqr());
+        assert_eq!(1 * 2 + 2 * 3 + 3 * 4, Vec3::dot(a, b));
+        assert_eq!(
+            (2 * 4 - 3 * 3, 3 * 2 - 1 * 4, 1 * 3 - 2 * 2),
+            Vec3::cross(a, b).into()
+        );
+    }
+}

@@ -1,5 +1,7 @@
 use std::ops::{Add, Mul};
 
+use num_traits::{Float, One, Zero};
+
 use crate::vector::{Vec3, Vec4};
 
 /// 4D matrix
@@ -29,168 +31,149 @@ pub struct Mat4x4<E> {
     pub m44: E,
 }
 
-macro_rules! impl_mat4x4_scalar {
-    ($etype:ty: $zero:expr, $one:expr) => {
-        impl Default for Mat4x4<$etype> {
-            #[inline]
-            fn default() -> Self {
-                Self {
-                    m11: $one,
-                    m21: $zero,
-                    m31: $zero,
-                    m41: $zero,
-                    m12: $zero,
-                    m22: $one,
-                    m32: $zero,
-                    m42: $zero,
-                    m13: $zero,
-                    m23: $zero,
-                    m33: $one,
-                    m43: $zero,
-                    m14: $zero,
-                    m24: $zero,
-                    m34: $zero,
-                    m44: $one,
-                }
-            }
+impl<E: Zero + One> Default for Mat4x4<E> {
+    #[inline]
+    fn default() -> Self {
+        Self {
+            m11: E::one(),
+            m21: E::zero(),
+            m31: E::zero(),
+            m41: E::zero(),
+            m12: E::zero(),
+            m22: E::one(),
+            m32: E::zero(),
+            m42: E::zero(),
+            m13: E::zero(),
+            m23: E::zero(),
+            m33: E::one(),
+            m43: E::zero(),
+            m14: E::zero(),
+            m24: E::zero(),
+            m34: E::zero(),
+            m44: E::one(),
         }
-
-        impl Mat4x4<$etype> {
-            /// Create a new translation matrix
-            ///
-            /// Translation values are placed at [Mat4x4::m14], [Mat4x4::m24] and [Mat4x4::m34] for X, Y and Z
-            /// respectively.
-            #[inline]
-            pub fn translate(vec: impl Into<Vec3<$etype>>) -> Self {
-                let Vec3 { x, y, z } = vec.into();
-
-                Self {
-                    m11: $one,
-                    m21: $zero,
-                    m31: $zero,
-                    m41: $zero,
-                    m12: $zero,
-                    m22: $one,
-                    m32: $zero,
-                    m42: $zero,
-                    m13: $zero,
-                    m23: $zero,
-                    m33: $one,
-                    m43: $zero,
-                    m14: x,
-                    m24: y,
-                    m34: z,
-                    m44: $one,
-                }
-            }
-
-            /// Create a new scale matrix
-            ///
-            /// The new scale matrix is created from 4D vector, which scale all 4 axes.
-            #[inline]
-            pub fn scale4(vec: impl Into<Vec4<$etype>>) -> Self {
-                let Vec4 { x, y, z, w } = vec.into();
-
-                Self {
-                    m11: x,
-                    m21: $zero,
-                    m31: $zero,
-                    m41: $zero,
-                    m12: $zero,
-                    m22: y,
-                    m32: $zero,
-                    m42: $zero,
-                    m13: $zero,
-                    m23: $zero,
-                    m33: z,
-                    m43: $zero,
-                    m14: $zero,
-                    m24: $zero,
-                    m34: $zero,
-                    m44: w,
-                }
-            }
-
-            /// Create a new 3D scale matrix
-            ///
-            /// The new scale matrix is created from 3D vector, which scale the first 3 axes: X, Y and Z. The W axis
-            /// remains scaled at 100%.
-            #[inline]
-            pub fn scale(vec: impl Into<Vec3<$etype>>) -> Self {
-                let Vec3 { x, y, z } = vec.into();
-
-                Self {
-                    m11: x,
-                    m21: $zero,
-                    m31: $zero,
-                    m41: $zero,
-                    m12: $zero,
-                    m22: y,
-                    m32: $zero,
-                    m42: $zero,
-                    m13: $zero,
-                    m23: $zero,
-                    m33: z,
-                    m43: $zero,
-                    m14: $zero,
-                    m24: $zero,
-                    m34: $zero,
-                    m44: $one,
-                }
-            }
-        }
-    };
+    }
 }
 
-macro_rules! impl_mat4x4_float {
-    ($etype:ty: $zero:expr, $one:expr) => {
-        impl Mat4x4<$etype> {
-            /// Create a new rotation matrix
-            ///
-            /// The matrix will rotate the points along the provided axis. Note that the axis value will not be
-            /// normalized when calculating.
-            #[inline]
-            pub fn rotate(axis: impl Into<Vec3<$etype>>, angle: $etype) -> Self {
-                let Vec3 { x, y, z } = axis.into();
-                let s = angle.sin();
-                let c = angle.cos();
-                let t = $one - c;
+impl<E: Zero + One> Mat4x4<E> {
+    /// Create a new translation matrix
+    ///
+    /// Translation values are placed at [Mat4x4::m14], [Mat4x4::m24] and [Mat4x4::m34] for X, Y and Z
+    /// respectively.
+    #[inline]
+    pub fn translate(vec: impl Into<Vec3<E>>) -> Self {
+        let Vec3 { x, y, z } = vec.into();
 
-                Self {
-                    m11: x * x * t + c,
-                    m21: x * y * t + z * s,
-                    m31: x * z * t - y * s,
-                    m41: $zero,
-                    m12: y * x * t - z * s,
-                    m22: y * y * t + c,
-                    m32: y * z * t + x * s,
-                    m42: $zero,
-                    m13: z * x * t + y * s,
-                    m23: z * y * t - x * s,
-                    m33: z * z * t + c,
-                    m43: $zero,
-                    m14: $zero,
-                    m24: $zero,
-                    m34: $zero,
-                    m44: $one,
-                }
-            }
+        Self {
+            m11: E::one(),
+            m21: E::zero(),
+            m31: E::zero(),
+            m41: E::zero(),
+            m12: E::zero(),
+            m22: E::one(),
+            m32: E::zero(),
+            m42: E::zero(),
+            m13: E::zero(),
+            m23: E::zero(),
+            m33: E::one(),
+            m43: E::zero(),
+            m14: x,
+            m24: y,
+            m34: z,
+            m44: E::one(),
         }
-    };
+    }
+
+    /// Create a new 3D scale matrix
+    ///
+    /// The new scale matrix is created from 3D vector, which scale the first 3 axes: X, Y and Z. The W axis
+    /// remains scaled at 100%.
+    #[inline]
+    pub fn scale(vec: impl Into<Vec3<E>>) -> Self {
+        let Vec3 { x, y, z } = vec.into();
+
+        Self {
+            m11: x,
+            m21: E::zero(),
+            m31: E::zero(),
+            m41: E::zero(),
+            m12: E::zero(),
+            m22: y,
+            m32: E::zero(),
+            m42: E::zero(),
+            m13: E::zero(),
+            m23: E::zero(),
+            m33: z,
+            m43: E::zero(),
+            m14: E::zero(),
+            m24: E::zero(),
+            m34: E::zero(),
+            m44: E::one(),
+        }
+    }
 }
 
-impl_mat4x4_scalar!(i32: 0, 1);
-impl_mat4x4_scalar!(i64: 0, 1);
-impl_mat4x4_scalar!(i128: 0, 1);
-impl_mat4x4_scalar!(isize: 0, 1);
-impl_mat4x4_scalar!(u32: 0, 1);
-impl_mat4x4_scalar!(u64: 0, 1);
-impl_mat4x4_scalar!(u128: 0, 1);
-impl_mat4x4_scalar!(usize: 0, 1);
-impl_mat4x4_scalar!(f32: 0.0, 1.0);
-impl_mat4x4_scalar!(f64: 0.0, 1.0);
-impl_mat4x4_float!(f32: 0.0, 1.0);
-impl_mat4x4_float!(f64: 0.0, 1.0);
+impl<E: Zero> Mat4x4<E> {
+    /// Create a new scale matrix
+    ///
+    /// The new scale matrix is created from 4D vector, which scale all 4 axes.
+    #[inline]
+    pub fn scale4(vec: impl Into<Vec4<E>>) -> Self {
+        let Vec4 { x, y, z, w } = vec.into();
+
+        Self {
+            m11: x,
+            m21: E::zero(),
+            m31: E::zero(),
+            m41: E::zero(),
+            m12: E::zero(),
+            m22: y,
+            m32: E::zero(),
+            m42: E::zero(),
+            m13: E::zero(),
+            m23: E::zero(),
+            m33: z,
+            m43: E::zero(),
+            m14: E::zero(),
+            m24: E::zero(),
+            m34: E::zero(),
+            m44: w,
+        }
+    }
+}
+
+impl<E: Float> Mat4x4<E> {
+    /// Create a new rotation matrix
+    ///
+    /// The matrix will rotate the points along the provided axis. Note that the axis value will not be
+    /// normalized when calculating.
+    #[inline]
+    pub fn rotate(axis: impl Into<Vec3<E>>, angle: E) -> Self {
+        let Vec3 { x, y, z } = axis.into();
+        let s = angle.sin();
+        let c = angle.cos();
+        let t = E::one() - c;
+
+        Self {
+            m11: x * x * t + c,
+            m21: x * y * t + z * s,
+            m31: x * z * t - y * s,
+            m41: E::zero(),
+            m12: y * x * t - z * s,
+            m22: y * y * t + c,
+            m32: y * z * t + x * s,
+            m42: E::zero(),
+            m13: z * x * t + y * s,
+            m23: z * y * t - x * s,
+            m33: z * z * t + c,
+            m43: E::zero(),
+            m14: E::zero(),
+            m24: E::zero(),
+            m34: E::zero(),
+            m44: E::one(),
+        }
+    }
+}
 
 impl<E> Mul for Mat4x4<E>
 where
@@ -269,10 +252,10 @@ mod tests {
 
     #[test]
     fn mul_test() {
-        let point = Vec4::<f32>::from((1.0, 0.0, 0.0, 1.0));
+        let point = Vec4::from((1.0, 0.0, 0.0, 1.0));
 
         // translate (-1)
-        let transform = Mat4x4::<f32>::translate((-1.0, 0.0, 0.0));
+        let transform = Mat4x4::translate((-1.0, 0.0, 0.0));
         assert_eq!((0.0, 0.0, 0.0, 1.0), (transform * point).into());
 
         // scale (x2) -> translate (-1)

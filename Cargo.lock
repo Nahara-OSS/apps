@@ -3029,6 +3029,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "nahara-crablib-color"
+version = "0.1.0"
+
+[[package]]
 name = "nahara-crablib-geometry"
 version = "0.1.0"
 dependencies = [
@@ -3039,6 +3043,9 @@ dependencies = [
 [[package]]
 name = "nahara-crablib-math"
 version = "0.1.0"
+dependencies = [
+ "num-traits",
+]
 
 [[package]]
 name = "nahara-ui-toolkit"
