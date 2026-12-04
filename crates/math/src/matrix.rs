@@ -484,36 +484,24 @@ mod tests {
     };
 
     #[test]
-    fn mul_4x4_test() {
-        let point = Vec4::from((1.0, 0.0, 0.0, 1.0));
-
-        // translate (-1)
-        let transform = Mat4x4::translate((-1.0, 0.0, 0.0));
-        assert_eq!((0.0, 0.0, 0.0, 1.0), (transform * point).into());
-
-        // scale (x2) -> translate (-1)
-        let transform = transform * Mat4x4::<f32>::scale((2.0, 2.0, 2.0));
-        assert_eq!((1.0, 0.0, 0.0, 1.0), (transform * point).into());
-
-        // translate (+2) -> scale (x2) -> translate (-1)
-        let transform = transform * Mat4x4::<f32>::translate((1.0, 0.0, 0.0));
-        assert_eq!((3.0, 0.0, 0.0, 1.0), (transform * point).into());
+    fn matrix_vector_mul_4x4_test() {
+        let m: Mat4x4<i32> = (
+            (1, 2, 3, 4),
+            (5, 6, 7, 8),
+            (9, 10, 11, 12),
+            (13, 14, 15, 16),
+        )
+            .into();
+        let v: Vec4<i32> = (1, 2, 3, 4).into();
+        assert_eq!((90, 100, 110, 120), (v * m).into());
+        assert_eq!((30, 70, 110, 150), (m * v).into());
     }
 
     #[test]
-    fn mul_3x3_test() {
-        let point = Vec3::from((1.0, 0.0, 1.0));
-
-        // translate (-1)
-        let transform = Mat3x3::translate((-1.0, 0.0));
-        assert_eq!((0.0, 0.0, 1.0), (transform * point).into());
-
-        // scale (x2) -> translate (-1)
-        let transform = transform * Mat3x3::<f32>::scale((2.0, 2.0));
-        assert_eq!((1.0, 0.0, 1.0), (transform * point).into());
-
-        // translate (+2) -> scale (x2) -> translate (-1)
-        let transform = transform * Mat3x3::<f32>::translate((1.0, 0.0));
-        assert_eq!((3.0, 0.0, 1.0), (transform * point).into());
+    fn matrix_vector_mul_3x3_test() {
+        let m: Mat3x3<i32> = ((1, 2, 3), (4, 5, 6), (7, 8, 9)).into();
+        let v: Vec3<i32> = (1, 2, 3).into();
+        assert_eq!((30, 36, 42), (v * m).into());
+        assert_eq!((14, 32, 50), (m * v).into());
     }
 }
