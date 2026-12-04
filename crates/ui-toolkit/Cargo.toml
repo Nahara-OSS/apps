@@ -1,0 +1,17 @@
+#:schema https://www.schemastore.org/cargo.json
+[package]
+name = "nahara-ui-toolkit"
+license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+gpui.workspace = true
+
+[build-dependencies]
+sha2.workspace = true
+ureq.workspace = true
+zip = { workspace = true, default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+gpui-platform = { workspace = true, features = ["font-kit", "wayland", "x11"] }

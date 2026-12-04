@@ -1,0 +1,16 @@
+#:schema https://www.schemastore.org/cargo.json
+[workspace]
+resolver = "2"
+members = ["apps/*", "crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+gpui = { git = "https://github.com/zed-industries/zed", package = "gpui", rev = "59a866484576182a4af3b8b1d42dbb5b2fa70b27" }
+gpui-platform = { git = "https://github.com/zed-industries/zed", package = "gpui_platform", rev = "59a866484576182a4af3b8b1d42dbb5b2fa70b27" }
+nahara-crablib-math = { path = "crates/math" }
+sha2 = "0.11"
+ureq = "3.5"
+zip = "9.9"

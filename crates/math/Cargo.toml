@@ -1,0 +1,8 @@
+#:schema https://www.schemastore.org/cargo.json
+[package]
+name = "nahara-crablib-math"
+license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

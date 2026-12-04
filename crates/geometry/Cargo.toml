@@ -1,0 +1,12 @@
+#:schema https://www.schemastore.org/cargo.json
+[package]
+name = "nahara-crablib-geometry"
+license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nahara-crablib-math.workspace = true
+
+[dev-dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
