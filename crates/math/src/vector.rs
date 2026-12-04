@@ -55,6 +55,33 @@ macro_rules! vec_struct {
                     $($fname: self.$fname.powf(exp.$fname)),*
                 }
             }
+
+            /// Apply square root on all elements in vector
+            #[inline]
+            pub fn sqrt(self) -> Self {
+                Self {
+                    $ifname: self.$ifname.sqrt(),
+                    $($fname: self.$fname.sqrt()),*
+                }
+            }
+
+            /// Apply cube root on all elements in vector
+            #[inline]
+            pub fn cbrt(self) -> Self {
+                Self {
+                    $ifname: self.$ifname.cbrt(),
+                    $($fname: self.$fname.cbrt()),*
+                }
+            }
+
+            /// Apply absolute on all elements in vector
+            #[inline]
+            pub fn abs(self) -> Self {
+                Self {
+                    $ifname: self.$ifname.abs(),
+                    $($fname: self.$fname.abs()),*
+                }
+            }
         }
 
         impl<$typaram> From<$sname<$typaram>> for ($ityparam2, $($typaram2),*) {
