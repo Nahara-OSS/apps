@@ -34,7 +34,7 @@
 //! let srgb: Vec3<f32> = (1.00, 0.50, 0.80).into();
 //!
 //! // Simple usage
-//! let oklab = profile::convert(
+//! let oklab = profile::convert_color(
 //!     &BuiltinColorProfile::Srgb,
 //!     &BuiltinColorProfile::Oklab,
 //!     srgb
@@ -170,7 +170,7 @@ impl ColorProfileStep {
 
 /// Convert color from one color space to another
 #[inline]
-pub fn convert(
+pub fn convert_color(
     src_profile: &(impl ColorProfile + ?Sized),
     dst_profile: &(impl ColorProfile + ?Sized),
     src: impl Into<Vec3<f32>>,
@@ -185,7 +185,7 @@ pub fn convert(
 mod tests {
     use nahara_crablib_math::vector::Vec3;
 
-    use crate::profile::{BuiltinColorProfile, ColorProfile, convert};
+    use crate::profile::{BuiltinColorProfile, ColorProfile, convert_color};
 
     const TOLERANCE: f32 = 0.002;
 
@@ -220,7 +220,7 @@ mod tests {
             "error too large\n    expected {expected:?}\n    actual   {actual:?}\n    PCS      {pcs:?}\n    error    {error:?}"
         );
 
-        let actual = convert(
+        let actual = convert_color(
             &BuiltinColorProfile::Srgb,
             &BuiltinColorProfile::Oklab,
             srgb,
