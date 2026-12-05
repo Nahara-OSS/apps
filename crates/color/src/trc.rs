@@ -69,7 +69,7 @@ impl TransferFn {
             },
 
             Self::Type3 { g, a, b, c, d } => {
-                if y >= *d {
+                if y >= *c * *d {
                     let z = match g {
                         2.0 => y.sqrt(),
                         3.0 => y.cbrt(),
