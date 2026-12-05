@@ -584,6 +584,12 @@ impl_const_identity!(usize, 0, 1);
 impl_const_identity!(f32, 0.0, 1.0);
 impl_const_identity!(f64, 0.0, 1.0);
 
+#[cfg(feature = "unstable")]
+impl_const_identity!(f16);
+
+#[cfg(feature = "unstable")]
+impl_const_identity!(f128);
+
 #[cfg(test)]
 mod tests {
     use crate::{

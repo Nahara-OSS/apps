@@ -2,5 +2,7 @@
 //!
 //! Provide the types and operations for working with common math operations.
 
+#![cfg_attr(feature = "unstable", feature(f16, f128))]
+
 pub mod matrix;
 pub mod vector;
