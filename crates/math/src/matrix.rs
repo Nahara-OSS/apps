@@ -112,6 +112,28 @@ impl<E> Mat4x4<E> {
             m44: self.m44.as_(),
         }
     }
+
+    #[inline]
+    pub fn transpose(self) -> Self {
+        Self {
+            m11: self.m11,
+            m21: self.m12,
+            m31: self.m13,
+            m41: self.m14,
+            m12: self.m21,
+            m22: self.m22,
+            m32: self.m23,
+            m42: self.m24,
+            m13: self.m31,
+            m23: self.m32,
+            m33: self.m33,
+            m43: self.m34,
+            m14: self.m41,
+            m24: self.m42,
+            m34: self.m43,
+            m44: self.m44,
+        }
+    }
 }
 
 impl<E: Zero + One> Mat4x4<E> {
@@ -352,6 +374,22 @@ impl<E> Mat3x3<E> {
             m13: self.m13.as_(),
             m23: self.m23.as_(),
             m33: self.m33.as_(),
+        }
+    }
+
+    /// Transpose the matrix
+    #[inline]
+    pub fn transpose(self) -> Mat3x3<E> {
+        Self {
+            m11: self.m11,
+            m21: self.m21,
+            m31: self.m31,
+            m12: self.m12,
+            m22: self.m22,
+            m32: self.m23,
+            m13: self.m13,
+            m23: self.m32,
+            m33: self.m33,
         }
     }
 }
