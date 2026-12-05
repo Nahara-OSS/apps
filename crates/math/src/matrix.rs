@@ -527,6 +527,63 @@ where
     }
 }
 
+macro_rules! impl_const_identity {
+    ($vtype:ty, $zero:expr, $one:expr) => {
+        impl Mat4x4<$vtype> {
+            /// Identity matrix as constant
+            pub const IDENTITY: Self = Self {
+                m11: $one,
+                m12: $zero,
+                m13: $zero,
+                m14: $zero,
+                m21: $zero,
+                m22: $one,
+                m23: $zero,
+                m24: $zero,
+                m31: $zero,
+                m32: $zero,
+                m33: $one,
+                m34: $zero,
+                m41: $zero,
+                m42: $zero,
+                m43: $zero,
+                m44: $one,
+            };
+        }
+
+        impl Mat3x3<$vtype> {
+            /// Identity matrix as constant
+            pub const IDENTITY: Self = Self {
+                m11: $one,
+                m12: $zero,
+                m13: $zero,
+                m21: $zero,
+                m22: $one,
+                m23: $zero,
+                m31: $zero,
+                m32: $zero,
+                m33: $one,
+            };
+        }
+    };
+}
+
+impl_const_identity!(bool, false, true);
+impl_const_identity!(i8, 0, 1);
+impl_const_identity!(i16, 0, 1);
+impl_const_identity!(i32, 0, 1);
+impl_const_identity!(i64, 0, 1);
+impl_const_identity!(i128, 0, 1);
+impl_const_identity!(isize, 0, 1);
+impl_const_identity!(u8, 0, 1);
+impl_const_identity!(u16, 0, 1);
+impl_const_identity!(u32, 0, 1);
+impl_const_identity!(u64, 0, 1);
+impl_const_identity!(u128, 0, 1);
+impl_const_identity!(usize, 0, 1);
+impl_const_identity!(f32, 0.0, 1.0);
+impl_const_identity!(f64, 0.0, 1.0);
+
 #[cfg(test)]
 mod tests {
     use crate::{
