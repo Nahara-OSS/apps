@@ -1,0 +1,13 @@
+#:schema https://www.schemastore.org/cargo.json
+[package]
+name = "nahara-crablib-color"
+license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+
+[features]
+unstable = []
+
+[dependencies]
+nahara-crablib-math.workspace = true
+num-traits.workspace = true
