@@ -1,6 +1,6 @@
 use std::ops::{Add, Mul};
 
-use num_traits::{Float, One, Zero};
+use num_traits::{AsPrimitive, Float, One, Zero};
 
 use crate::vector::{Vec2, Vec3, Vec4};
 
@@ -81,6 +81,35 @@ impl<E> From<((E, E, E, E), (E, E, E, E), (E, E, E, E), (E, E, E, E))> for Mat4x
             m24,
             m34,
             m44,
+        }
+    }
+}
+
+impl<E> Mat4x4<E> {
+    /// Cast all elements in matrix to other primitive type
+    #[inline]
+    pub fn as_<T>(self) -> Mat4x4<T>
+    where
+        E: AsPrimitive<T>,
+        T: 'static + Copy,
+    {
+        Mat4x4 {
+            m11: self.m11.as_(),
+            m21: self.m21.as_(),
+            m31: self.m31.as_(),
+            m41: self.m41.as_(),
+            m12: self.m12.as_(),
+            m22: self.m22.as_(),
+            m32: self.m32.as_(),
+            m42: self.m42.as_(),
+            m13: self.m13.as_(),
+            m23: self.m23.as_(),
+            m33: self.m33.as_(),
+            m43: self.m43.as_(),
+            m14: self.m14.as_(),
+            m24: self.m24.as_(),
+            m34: self.m34.as_(),
+            m44: self.m44.as_(),
         }
     }
 }
@@ -301,6 +330,28 @@ impl<E: Zero + One> Default for Mat3x3<E> {
             m13: E::zero(),
             m23: E::zero(),
             m33: E::one(),
+        }
+    }
+}
+
+impl<E> Mat3x3<E> {
+    /// Cast all elements matrix to other primitive type
+    #[inline]
+    pub fn as_<T>(self) -> Mat3x3<T>
+    where
+        E: AsPrimitive<T>,
+        T: 'static + Copy,
+    {
+        Mat3x3 {
+            m11: self.m11.as_(),
+            m21: self.m21.as_(),
+            m31: self.m31.as_(),
+            m12: self.m12.as_(),
+            m22: self.m22.as_(),
+            m32: self.m32.as_(),
+            m13: self.m13.as_(),
+            m23: self.m23.as_(),
+            m33: self.m33.as_(),
         }
     }
 }

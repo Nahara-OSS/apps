@@ -1,6 +1,6 @@
 use std::ops::{Add, Div, Mul, Sub};
 
-use num_traits::{Float, One, Zero};
+use num_traits::{AsPrimitive, Float, One, Zero};
 
 macro_rules! vec_struct {
     ($sname:ident<$typaram:ident> {
@@ -80,6 +80,17 @@ macro_rules! vec_struct {
                 Self {
                     $ifname: self.$ifname.abs(),
                     $($fname: self.$fname.abs()),*
+                }
+            }
+        }
+
+        impl<$typaram> $sname<$typaram> {
+            /// Cast all elements to other primitive type
+            #[inline]
+            pub fn as_<T: 'static + Copy>(self) -> $sname<T> where $typaram: AsPrimitive<T> {
+                $sname {
+                    $ifname: self.$ifname.as_(),
+                    $($fname: self.$fname.as_()),*,
                 }
             }
         }
