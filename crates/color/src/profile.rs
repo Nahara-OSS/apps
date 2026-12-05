@@ -29,12 +29,12 @@
 //! following:
 //!
 //! ```
-//! # use nahara_crablib_color::profile;
-//! # use nahara_crablib_math::vector::Vec
+//! # use nahara_crablib_color::profile::*;
+//! # use nahara_crablib_math::vector::Vec3;
 //! let srgb: Vec3<f32> = (1.00, 0.50, 0.80).into();
 //!
 //! // Simple usage
-//! let oklab = profile::convert_color(
+//! let oklab = convert_color(
 //!     &BuiltinColorProfile::Srgb,
 //!     &BuiltinColorProfile::Oklab,
 //!     srgb
