@@ -11,3 +11,7 @@ unstable = []
 [dependencies]
 nahara-crablib-math.workspace = true
 num-traits.workspace = true
+
+[dev-dependencies]
+clap = { workspace = true, features = ["derive"] }
+png.workspace = true

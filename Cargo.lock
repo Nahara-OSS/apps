@@ -3032,8 +3032,10 @@ dependencies = [
 name = "nahara-crablib-color"
 version = "0.1.0"
 dependencies = [
+ "clap",
  "nahara-crablib-math",
  "num-traits",
+ "png",
 ]
 
 [[package]]
@@ -3057,6 +3059,8 @@ version = "0.1.0"
 dependencies = [
  "gpui",
  "gpui_platform",
+ "nahara-crablib-color",
+ "nahara-crablib-math",
  "sha2 0.11.3",
  "ureq",
  "zip",
