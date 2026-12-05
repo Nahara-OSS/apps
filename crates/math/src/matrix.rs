@@ -1,8 +1,14 @@
-use std::ops::{Add, Mul};
+use std::{
+    fmt::Debug,
+    ops::{Add, Div, Mul, Sub},
+};
 
 use num_traits::{AsPrimitive, Float, One, Zero};
 
-use crate::vector::{Vec2, Vec3, Vec4};
+use crate::{
+    linear::solve_lu,
+    vector::{Vec2, Vec3, Vec4},
+};
 
 /// 4D matrix
 ///
@@ -288,6 +294,27 @@ where
     }
 }
 
+impl<E> Mat4x4<E>
+where
+    E: Zero + Add<Output = E> + Sub<Output = E> + Mul<Output = E> + Div<Output = E> + Copy,
+{
+    /// Solve linear algebra system
+    #[inline]
+    pub fn solve(&self, right: impl Into<Vec4<E>>) -> Vec4<E> {
+        let right = right.into();
+        let [x, y, z, w] = solve_lu(
+            &[
+                [self.m11, self.m12, self.m13, self.m14],
+                [self.m21, self.m22, self.m23, self.m24],
+                [self.m31, self.m32, self.m33, self.m34],
+                [self.m41, self.m42, self.m43, self.m44],
+            ],
+            &[right.x, right.y, right.z, right.w],
+        );
+        Vec4 { x, y, z, w }
+    }
+}
+
 impl<E> Mul<Vec4<E>> for Mat4x4<E>
 where
     E: Add<Output = E> + Mul<Output = E> + Copy,
@@ -530,6 +557,26 @@ where
     }
 }
 
+impl<E> Mat3x3<E>
+where
+    E: Zero + Add<Output = E> + Sub<Output = E> + Mul<Output = E> + Div<Output = E> + Copy,
+{
+    /// Solve linear algebra system
+    #[inline]
+    pub fn solve(&self, right: impl Into<Vec3<E>>) -> Vec3<E> {
+        let right = right.into();
+        let [x, y, z] = solve_lu(
+            &[
+                [self.m11, self.m12, self.m13],
+                [self.m21, self.m22, self.m23],
+                [self.m31, self.m32, self.m33],
+            ],
+            &[right.x, right.y, right.z],
+        );
+        Vec3 { x, y, z }
+    }
+}
+
 impl<E> Mul<Vec3<E>> for Mat3x3<E>
 where
     E: Add<Output = E> + Mul<Output = E> + Copy,
@@ -689,6 +736,14 @@ mod tests {
         let v: Vec3<i32> = (1, 2, 3).into();
         assert_eq!((30, 36, 42), (v * m).into());
         assert_eq!((14, 32, 50), (m * v).into());
+    }
+
+    #[test]
+    fn matrix_solve_mul_3x3_test() {
+        let m: Mat3x3<i32> = ((1, -2, 3), (2, -3, 5), (-3, 7, -9)).into();
+        let x: Vec3<i32> = (1, 2, 3).into();
+        let y = m * x;
+        assert_eq!(x, m.solve(y));
     }
 
     #[test]

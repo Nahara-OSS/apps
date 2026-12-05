@@ -4,5 +4,6 @@
 
 #![cfg_attr(feature = "unstable", feature(f16, f128))]
 
+pub mod linear;
 pub mod matrix;
 pub mod vector;
