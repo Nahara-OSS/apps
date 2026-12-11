@@ -9,11 +9,7 @@ pub enum TransferFn {
     /// Gamma transfer function
     Gamma(f32),
 
-    /// LUT-style transfer function
-    ///
-    /// The curve described by this variant maps from non-linear values to linear values before mapping to profile
-    /// connecting space values.
-    Bin(Vec<f32>),
+    // TODO: 1D LUT-style transfer function
 
     /// Parametric curve type 3
     Type3 {
