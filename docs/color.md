@@ -91,8 +91,10 @@ intended to be used for photo or graphics design.
 
 We initially wanted to store the description of various color spaces in ICC v4
 profile format. Unfortunately, ICC v4 have some limitations that can't be used
-to store some color spaces, like Oklab or spectral for example. We decided to
-make an alternative profile format just for storing special color profiles.
+to store some color spaces, like cone responses in Oklab are unbounded (where
+ICC TRC curves are clamped to $[0; 1]$) or doing realistic color mixing for
+example. We decided to make an alternative profile format just for storing these
+special color profiles.
 
 ### General concept
 
