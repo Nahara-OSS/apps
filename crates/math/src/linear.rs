@@ -7,6 +7,7 @@ use num_traits::Zero;
 /// Linear interpolating values in the slice
 ///
 /// If the architecture is supported, the architecture-specific SIMD path will be used.
+#[inline]
 pub fn lerp_slice_f32(a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
     cfg_select! {
         all(target_arch = "x86_64", target_feature = "sse") => lerp_slice_f32_x86_64_sse(a, b, ratio, out),
@@ -19,6 +20,7 @@ pub fn lerp_slice_f32(a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
 }
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse"))]
+#[inline]
 fn lerp_slice_f32_x86_64_sse(a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
     use std::arch::x86_64::{_mm_add_ps, _mm_load1_ps, _mm_loadu_ps, _mm_mul_ps, _mm_storeu_ps};
 
