@@ -18,46 +18,8 @@ pub fn lerp_slice_f32(a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
         "Either A, B or output slice have mismatched length"
     );
 
-    cfg_select! {
-        all(target_arch = "x86_64", target_feature = "sse") => lerp_slice_f32_x86_64_sse(a, b, ratio, out),
-        _ => {
-            for ((out, a), b) in out.iter_mut().zip(a).zip(b) {
-                *out = a * (1.0 - ratio) + b * ratio;
-            }
-        }
-    }
-}
-
-#[cfg(all(target_arch = "x86_64", target_feature = "sse"))]
-#[inline]
-fn lerp_slice_f32_x86_64_sse(a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
-    use std::arch::x86_64::{_mm_add_ps, _mm_load1_ps, _mm_loadu_ps, _mm_mul_ps, _mm_storeu_ps};
-
-    let inv_ratio = 1.0 - ratio;
-
-    // SAFETY: load from valid f32 pointers
-    let ratio_v = unsafe { _mm_load1_ps(&ratio) };
-    let inv_ratio_v = unsafe { _mm_load1_ps(&inv_ratio) };
-
-    let (a_chunks, a_rem) = a.as_chunks::<4>();
-    let (b_chunks, b_rem) = b.as_chunks::<4>();
-    let (c_chunks, c_rem) = out.as_chunks_mut::<4>();
-
-    for ((out, a), b) in c_chunks.iter_mut().zip(a_chunks).zip(b_chunks) {
-        // SAFETY: `a` and `b` are `&[f32; 4]`
-        let a = unsafe { _mm_loadu_ps(a.as_ptr()) };
-        let b = unsafe { _mm_loadu_ps(b.as_ptr()) };
-
-        // SAFETY: function is gated behind `target_feature = "sse"`
-        let c = unsafe { _mm_add_ps(_mm_mul_ps(a, inv_ratio_v), _mm_mul_ps(b, ratio_v)) };
-
-        // SAFETY: `out` is `&mut [f32; 4]`
-        unsafe { _mm_storeu_ps(out.as_mut_ptr(), c) };
-    }
-
-    // the last 1 - 3 remaining elements are tiny anyways
-    for ((out, a), b) in c_rem.iter_mut().zip(a_rem).zip(b_rem) {
-        *out = a * inv_ratio + b * ratio;
+    for ((out, a), b) in out.iter_mut().zip(a).zip(b) {
+        *out = a * (1.0 - ratio) + b * ratio;
     }
 }
 
@@ -159,19 +121,6 @@ mod tests {
         let mut c = [0.0; 4];
         let expected = [3.0; 4];
         lerp_slice_f32(&a, &b, 0.5, &mut c);
-        assert_eq!(expected, c);
-    }
-
-    #[test]
-    #[cfg(all(target_arch = "x86_64", target_feature = "sse"))]
-    fn lerp_slice_f32_x86_64_sse_test() {
-        use crate::linear::lerp_slice_f32_x86_64_sse;
-
-        let a = [1.0, 2.0, 3.0, 4.0, 5.0];
-        let b = [5.0, 4.0, 3.0, 2.0, 1.0];
-        let mut c = [0.0; 4];
-        let expected = [3.0; 4];
-        lerp_slice_f32_x86_64_sse(&a, &b, 0.5, &mut c);
         assert_eq!(expected, c);
     }
 
