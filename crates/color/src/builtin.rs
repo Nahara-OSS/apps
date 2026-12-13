@@ -2,41 +2,55 @@
 
 use std::num::NonZero;
 
-use glam::{Mat3, Vec3, vec3};
-use nahara_crablib_math::linear::lerp_slice_f32;
+use glam::Vec3;
 
 use crate::{
-    internal::CHROMATIC_ADAPTATION_D65_D50,
+    internal::{CHROMATIC_ADAPTATION_D65_D50, OKLAB_M1, OKLAB_M2, SCRGB_TO_XYZ, SRGB_TRC},
     profile::{ColorProfile, RenderingIntent},
-    trc::TransferFn,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Srgb {
-    /// sRGB with traditional piecewise transfer function
-    Normal,
+/// Profile connecting space
+///
+/// Perform no conversion between media space and profile connecting space.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
+pub struct Pcs;
 
-    /// Linear version of sRGB
-    Linear,
+impl ColorProfile for Pcs {
+    #[inline]
+    fn color_channels(&self) -> NonZero<usize> {
+        // SAFETY: 3 is non-zero
+        unsafe { NonZero::new_unchecked(3) }
+    }
+
+    #[inline]
+    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
+        assert_eq!(media.len(), 3, "Input array length must be 3");
+        self.to_pcs_3ch(Vec3::from_slice(media), intent)
+    }
+
+    #[inline]
+    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
+        assert_eq!(out.len(), 3, "Output array length must be 3");
+        self.from_pcs_3ch(pcs, intent).write_to_slice(out);
+    }
+
+    #[inline]
+    fn to_pcs_3ch(&self, media: Vec3, _: RenderingIntent) -> Vec3 {
+        media
+    }
+
+    #[inline]
+    fn from_pcs_3ch(&self, pcs: Vec3, _: RenderingIntent) -> Vec3 {
+        pcs
+    }
 }
 
-impl Srgb {
-    /// Transfer function for non-linear sRGB
-    pub const TRC: TransferFn = TransferFn::Type3 {
-        g: 2.4,
-        a: 1.0 / 1.055,
-        b: 0.055 / 1.055,
-        c: 1.0 / 12.92,
-        d: 0.04045,
-    };
-
-    /// Matrix that converts from linear sRGB to XYZ
-    pub const LINEAR_TO_XYZ: Mat3 = Mat3 {
-        x_axis: vec3(0.4124564, 0.2126729, 0.0193339),
-        y_axis: vec3(0.3575761, 0.7151522, 0.1191920),
-        z_axis: vec3(0.1804375, 0.0721750, 0.9503041),
-    };
-}
+/// sRGB IEC 61966-2-1
+///
+/// RGB color space with D65 white point, primaries and piecewise tone response function as described in IEC 61966-2-1
+/// standard. This is also the most common color space with compatibility with most applications.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
+pub struct Srgb;
 
 impl ColorProfile for Srgb {
     #[inline]
@@ -46,66 +60,83 @@ impl ColorProfile for Srgb {
     }
 
     #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
-        assert_eq!(a.len(), 3, "Input array A must have exactly 3 elements");
-        assert_eq!(b.len(), 3, "Input array B must have exactly 3 elements");
-        assert_eq!(out.len(), 3, "Output array must have exactly 3 elements");
-        lerp_slice_f32(a, b, ratio, out);
-    }
-
-    #[inline]
     fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
-        assert_eq!(media.len(), 3, "Input array must have exactly 3 elements");
+        assert_eq!(media.len(), 3, "Input array length must be 3");
         self.to_pcs_3ch(Vec3::from_slice(media), intent)
-    }
-
-    fn to_pcs_3ch(&self, rgb: Vec3, intent: RenderingIntent) -> Vec3 {
-        let rgb = match self {
-            Self::Normal => rgb.map(|x| Self::TRC.to_linear(x)),
-            Self::Linear => rgb,
-        };
-        let pcs = match intent {
-            RenderingIntent::Absolute => Self::LINEAR_TO_XYZ * rgb,
-            _ => CHROMATIC_ADAPTATION_D65_D50 * Self::LINEAR_TO_XYZ * rgb,
-        };
-        pcs
     }
 
     #[inline]
     fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
-        assert_eq!(out.len(), 3, "Output array must have exactly 3 elements");
-        out[0..3].copy_from_slice(&self.from_pcs_3ch(pcs, intent).to_array());
+        assert_eq!(out.len(), 3, "Output array length must be 3");
+        self.from_pcs_3ch(pcs, intent).write_to_slice(out);
     }
 
+    #[inline]
+    fn to_pcs_3ch(&self, rgb: Vec3, intent: RenderingIntent) -> Vec3 {
+        Scrgb.to_pcs_3ch(rgb.map(|x| SRGB_TRC.to_linear(x)), intent)
+    }
+
+    #[inline]
     fn from_pcs_3ch(&self, pcs: Vec3, intent: RenderingIntent) -> Vec3 {
-        let rgb = match intent {
-            RenderingIntent::Absolute => Self::LINEAR_TO_XYZ.inverse() * pcs,
-            _ => Self::LINEAR_TO_XYZ.inverse() * CHROMATIC_ADAPTATION_D65_D50.inverse() * pcs,
+        Scrgb
+            .from_pcs_3ch(pcs, intent)
+            .map(|y| SRGB_TRC.from_linear(y))
+    }
+}
+
+/// scRGB IEC 61966-2-2
+///
+/// A linear TRC and unbounded alternative to [Srgb]. White point and primaries are the same as [Srgb], but with linear
+/// tone response curve and unbounded color channel values (allowing channel values to go outside 0.00 - 1.00 range).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
+pub struct Scrgb;
+
+impl ColorProfile for Scrgb {
+    #[inline]
+    fn color_channels(&self) -> NonZero<usize> {
+        // SAFETY: 3 is non-zero
+        unsafe { NonZero::new_unchecked(3) }
+    }
+
+    #[inline]
+    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
+        assert_eq!(media.len(), 3, "Input array length must be 3");
+        self.to_pcs_3ch(Vec3::from_slice(media), intent)
+    }
+
+    #[inline]
+    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
+        assert_eq!(out.len(), 3, "Output array length must be 3");
+        self.from_pcs_3ch(pcs, intent).write_to_slice(out);
+    }
+
+    #[inline]
+    fn to_pcs_3ch(&self, rgb: Vec3, intent: RenderingIntent) -> Vec3 {
+        let xyz = SCRGB_TO_XYZ * rgb;
+        match intent {
+            RenderingIntent::Absolute => xyz,
+            _ => CHROMATIC_ADAPTATION_D65_D50 * xyz,
+        }
+    }
+
+    #[inline]
+    fn from_pcs_3ch(&self, pcs: Vec3, intent: RenderingIntent) -> Vec3 {
+        let xyz = match intent {
+            RenderingIntent::Absolute => pcs,
+            _ => CHROMATIC_ADAPTATION_D65_D50.inverse() * pcs,
         };
-        let rgb = match self {
-            Self::Normal => rgb.map(|y| Self::TRC.from_linear(y)),
-            Self::Linear => rgb,
-        };
+        let rgb = SCRGB_TO_XYZ.inverse() * xyz;
         rgb
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+/// Oklab
+///
+/// A perceptually uniform color space for mixing colors.
+///
+/// More details about Oklab can be found at <https://bottosson.github.io/posts/oklab>.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
 pub struct Oklab;
-
-impl Oklab {
-    pub const M1: Mat3 = Mat3 {
-        x_axis: vec3(0.8189330101, 0.0329845436, 0.0482003018),
-        y_axis: vec3(0.3618667424, 0.9293118715, 0.2643662691),
-        z_axis: vec3(-0.1288597137, 0.0361456387, 0.6338517070),
-    };
-
-    pub const M2: Mat3 = Mat3 {
-        x_axis: vec3(0.2104542553, 1.9779984951, 0.0259040371),
-        y_axis: vec3(0.7936177850, -2.4285922050, 0.7827717662),
-        z_axis: vec3(-0.0040720468, 0.4505937099, -0.8086757660),
-    };
-}
 
 impl ColorProfile for Oklab {
     #[inline]
@@ -115,44 +146,37 @@ impl ColorProfile for Oklab {
     }
 
     #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
-        assert_eq!(a.len(), 3, "Input array A must have exactly 3 elements");
-        assert_eq!(b.len(), 3, "Input array B must have exactly 3 elements");
-        assert_eq!(out.len(), 3, "Output array must have exactly 3 elements");
-        lerp_slice_f32(a, b, ratio, out);
-    }
-
-    #[inline]
     fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
-        assert_eq!(media.len(), 3, "Input array must have exactly 3 elements");
+        assert_eq!(media.len(), 3, "Input array length must be 3");
         self.to_pcs_3ch(Vec3::from_slice(media), intent)
-    }
-
-    fn to_pcs_3ch(&self, lab: Vec3, intent: RenderingIntent) -> Vec3 {
-        let lms = Self::M2.inverse() * lab;
-        let lms = lms.map(|y| y.cbrt());
-        let xyz = Self::M1.inverse() * lms;
-        let pcs = match intent {
-            RenderingIntent::Absolute => xyz,
-            _ => CHROMATIC_ADAPTATION_D65_D50 * xyz,
-        };
-        pcs
     }
 
     #[inline]
     fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
-        assert_eq!(out.len(), 3, "Output array must have exactly 3 elements");
-        out[0..3].copy_from_slice(&self.from_pcs_3ch(pcs, intent).to_array());
+        assert_eq!(out.len(), 3, "Output array length must be 3");
+        self.from_pcs_3ch(pcs, intent).write_to_slice(out);
     }
 
+    #[inline]
+    fn to_pcs_3ch(&self, lab: Vec3, intent: RenderingIntent) -> Vec3 {
+        let lms = OKLAB_M2.inverse() * lab;
+        let lms = lms.powf(3.0);
+        let xyz = OKLAB_M1.inverse() * lms;
+        match intent {
+            RenderingIntent::Absolute => xyz,
+            _ => CHROMATIC_ADAPTATION_D65_D50 * xyz,
+        }
+    }
+
+    #[inline]
     fn from_pcs_3ch(&self, pcs: Vec3, intent: RenderingIntent) -> Vec3 {
         let xyz = match intent {
             RenderingIntent::Absolute => pcs,
             _ => CHROMATIC_ADAPTATION_D65_D50.inverse() * pcs,
         };
-        let lms = Self::M1 * xyz;
-        let lms = lms.powf(3.0);
-        let lab = Self::M2 * lms;
+        let lms = OKLAB_M1 * xyz;
+        let lms = lms.map(|x| x.cbrt());
+        let lab = OKLAB_M2 * lms;
         lab
     }
 }
