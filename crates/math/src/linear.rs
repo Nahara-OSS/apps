@@ -7,8 +7,17 @@ use num_traits::Zero;
 /// Linear interpolating values in the slice
 ///
 /// If the architecture is supported, the architecture-specific SIMD path will be used.
+///
+/// # Panics
+///
+/// Panics when the length of input or output arrays have mismatched length.
 #[inline]
 pub fn lerp_slice_f32(a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+    assert!(
+        a.len() == b.len() && a.len() == out.len(),
+        "Either A, B or output slice have mismatched length"
+    );
+
     cfg_select! {
         all(target_arch = "x86_64", target_feature = "sse") => lerp_slice_f32_x86_64_sse(a, b, ratio, out),
         _ => {
