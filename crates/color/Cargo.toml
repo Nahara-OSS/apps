@@ -5,13 +5,8 @@ license = "MIT OR Apache-2.0"
 version.workspace = true
 edition.workspace = true
 
-[features]
-default = ["std"]
-std = ["glam/std"]
-
 [dependencies]
-glam = { workspace = true, default-features = false }
-nahara-crablib-math.workspace = true
+glam.workspace = true
 num-traits.workspace = true
 
 [dev-dependencies]

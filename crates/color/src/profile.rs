@@ -1,234 +1,116 @@
-//! Color profile module
-//!
-//! This module provide the in-memory model for representing color profiles.
-//!
-//! # What is a color profile?
-//!
-//! It is essentially a description of color conversion from device color space to profile connecting space (abbr. PCS)
-//! and vice versa.
-//!
-//! # Profile Connecting Space (PCS)
-//!
-//! Profile Connecting Space (abbr. PCS) is the intermediary color space that acts as middleman for converting from one
-//! device space to another. The values first converted from source device space to PCS, then from PCS to target device
-//! space.
-//!
-//! The profile connecting space for all color profiles in this library is XYZ with D50 white point (similar to the PCS
-//! defined in ICC profile specification version 4.0, as described in <https://media.color.org/icc1-2022.pdf>).
-//!
-//! # Converting color
-//!
-//! To convert color, use either of the following:
-//!
-//! - The [convert] function;
-//! - Convert from source device space to PCS with [ColorProfile::device_to_pcs], then convert from PCS to target device
-//!   space with [ColorProfile::pcs_to_device].
-//!
-//! The former is quick and easy to use; the latter assumes you are familiar with profile connecting space and want to
-//! get a little bit low level. For example, to convert from sRGB #ff80ce to Oklab, you can use either of the
-//! following:
-//!
-//! ```
-//! # use nahara_crablib_color::profile::*;
-//! # use nahara_crablib_math::vector::Vec3;
-//! let srgb: Vec3<f32> = (1.00, 0.50, 0.80).into();
-//!
-//! // Simple usage
-//! let oklab = convert_color(
-//!     &BuiltinColorProfile::Srgb,
-//!     &BuiltinColorProfile::Oklab,
-//!     srgb
-//! );
-//!
-//! // (slightly) Advanced usage
-//! let pcs = BuiltinColorProfile::Srgb.device_to_pcs(srgb);
-//! let oklab = BuiltinColorProfile::Oklab.pcs_to_device(pcs);
-//! ```
+use core::num::NonZero;
 
-use nahara_crablib_math::{matrix::Mat3x3, vector::Vec3};
+use glam::{Vec3, vec3};
 
-use crate::{
-    constant::{CHROMATIC_ADAPTATION_D65, LINEAR_SRGB_D65, OKLAB_M1_INV, OKLAB_M2_INV, SRGB_TRC},
-    trc::TransferFn,
-};
-
-/// Color profile
+/// Represent a color profile
 ///
-/// See module documentation for more information.
+/// All color profiles must define both transformation paths to convert from media color space to profile connecting
+/// space, and from profile connecting space back to media color space. There is no concept of "link profile" where one
+/// color space gets transformed into another color space without going through profile connecting space.
+///
+/// All color profiles are required to support colorimetric rendering intents with optional support for perceptual and
+/// saturation intents. If the profile does not support optional rendering intents, it should fallback to relative
+/// colorimetric.
 pub trait ColorProfile {
-    /// Convert color from device space to profile connecting space
+    /// Number of color channels for media color
+    fn color_channels(&self) -> NonZero<usize>;
+
+    /// Mix 2 colors with a ratio A:B and store to output
     ///
-    /// See module documentation for information about profile connecting space.
-    fn device_to_pcs(&self, device: Vec3<f32>) -> Vec3<f32>;
-
-    /// Convert color from profile connecting space to device space
+    /// Most implementations would perform linear interpolation between color channel values; some implementations
+    /// may treat color mixing operation a bit differently.
     ///
-    /// See module documentation for information about profile connecting space.
-    fn pcs_to_device(&self, pcs: Vec3<f32>) -> Vec3<f32>;
-}
+    /// # Panics
+    ///
+    /// Panics if the length of A, B or output arrays does not equals to [ColorProfile::color_channels].
+    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]);
 
-/// Built-in color profile
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BuiltinColorProfile {
-    Srgb,
-    LinearSrgb,
-    Oklab,
-}
+    /// Convert media color space values to profile connecting space
+    ///
+    /// # Panics
+    ///
+    /// Panics if the length of input array does not equals to [ColorProfile::color_channels].
+    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3;
 
-impl BuiltinColorProfile {
-    pub fn steps(&self) -> impl DoubleEndedIterator<Item = &ColorProfileStep> {
-        match self {
-            Self::Srgb => SRGB.iter(),
-            Self::LinearSrgb => LINEAR_SRGB.iter(),
-            Self::Oklab => OKLAB.iter(),
-        }
-    }
-}
+    /// Convert profile connecting space values to media color space
+    ///
+    /// # Panics
+    ///
+    /// Panics if the length of output array does not equals to [ColorProfile::color_channels].
+    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent);
 
-impl ColorProfile for BuiltinColorProfile {
-    fn device_to_pcs(&self, device: Vec3<f32>) -> Vec3<f32> {
-        let mut out = device;
-
-        for step in self.steps() {
-            out = step.step_towards_pcs(out);
-        }
-
-        out
-    }
-
-    fn pcs_to_device(&self, pcs: Vec3<f32>) -> Vec3<f32> {
-        let mut out = pcs;
-
-        for step in self.steps().rev() {
-            out = step.step_towards_device(out);
-        }
-
-        out
-    }
-}
-
-const SRGB: [ColorProfileStep; 3] = [
-    ColorProfileStep::Trc(SRGB_TRC, SRGB_TRC, SRGB_TRC),
-    ColorProfileStep::Matrix(LINEAR_SRGB_D65),
-    ColorProfileStep::Matrix(CHROMATIC_ADAPTATION_D65),
-];
-
-const LINEAR_SRGB: [ColorProfileStep; 2] = [
-    ColorProfileStep::Matrix(LINEAR_SRGB_D65),
-    ColorProfileStep::Matrix(CHROMATIC_ADAPTATION_D65),
-];
-
-const OKLAB: [ColorProfileStep; 4] = [
-    ColorProfileStep::Matrix(OKLAB_M2_INV),
-    ColorProfileStep::Trc(
-        TransferFn::Gamma(3.0),
-        TransferFn::Gamma(3.0),
-        TransferFn::Gamma(3.0),
-    ),
-    ColorProfileStep::Matrix(OKLAB_M1_INV),
-    ColorProfileStep::Matrix(CHROMATIC_ADAPTATION_D65),
-];
-
-/// Represent a conversion step in color profile
-pub enum ColorProfileStep {
-    /// Apply matrix transformation
-    Matrix(Mat3x3<f32>),
-
-    /// Apply transform functions
-    Trc(TransferFn, TransferFn, TransferFn),
-}
-
-impl ColorProfileStep {
-    /// Apply this step while converting color towards PCS
-    pub fn step_towards_pcs(&self, input: impl Into<Vec3<f32>>) -> Vec3<f32> {
-        let input = input.into();
-
-        match self {
-            ColorProfileStep::Matrix(mat) => *mat * input,
-            ColorProfileStep::Trc(x_trc, y_trc, z_trc) => Vec3 {
-                x: x_trc.to_linear(input.x),
-                y: y_trc.to_linear(input.y),
-                z: z_trc.to_linear(input.z),
-            },
-        }
-    }
-
-    /// Apply this step while converting color towards device space
-    pub fn step_towards_device(&self, input: impl Into<Vec3<f32>>) -> Vec3<f32> {
-        let input = input.into();
-
-        match self {
-            ColorProfileStep::Matrix(mat) => mat.solve(input),
-            ColorProfileStep::Trc(x_trc, y_trc, z_trc) => Vec3 {
-                x: x_trc.from_linear(input.x),
-                y: y_trc.from_linear(input.y),
-                z: z_trc.from_linear(input.z),
-            },
-        }
-    }
-}
-
-/// Convert color from one color space to another
-#[inline]
-pub fn convert_color(
-    src_profile: &(impl ColorProfile + ?Sized),
-    dst_profile: &(impl ColorProfile + ?Sized),
-    src: impl Into<Vec3<f32>>,
-) -> Vec3<f32> {
-    let src = src.into();
-    let pcs = src_profile.device_to_pcs(src);
-    let dst = dst_profile.pcs_to_device(pcs);
-    dst
-}
-
-#[cfg(test)]
-mod tests {
-    use nahara_crablib_math::vector::Vec3;
-
-    use crate::profile::{BuiltinColorProfile, ColorProfile, convert_color};
-
-    const TOLERANCE: f32 = 0.002;
-
-    #[test]
-    fn oklab_roundtrip_test() {
-        let expected_xyz: Vec3<f32> = (0.5802, 0.2835, 0.7279).into();
-        let expected_oklab: Vec3<f32> = (0.7020, 0.2750, -0.1690).into();
-        let actual_xyz = BuiltinColorProfile::Oklab.device_to_pcs(expected_oklab);
-        let actual_oklab = BuiltinColorProfile::Oklab.pcs_to_device(actual_xyz);
-
-        assert!(
-            (actual_xyz - expected_xyz).abs().lt(TOLERANCE).all(),
-            "error too large\n    expected {expected_xyz:?}\n    actual {actual_xyz:?}"
+    /// A 3-channel version of [ColorProfile::to_pcs]
+    ///
+    /// # Panics
+    ///
+    /// Panics if [ColorProfile::color_channels] does not equals to 3 before calling this method.
+    fn to_pcs_3ch(&self, media: Vec3, intent: RenderingIntent) -> Vec3 {
+        assert_eq!(
+            self.color_channels().get(),
+            3,
+            "Only works on 3-channel color profile"
         );
-
-        assert!(
-            (actual_oklab - expected_oklab).abs().lt(TOLERANCE).all(),
-            "error too large\n    expected {expected_oklab:?}\n    actual {actual_oklab:?}"
-        );
+        self.to_pcs(&media.to_array(), intent)
     }
 
-    #[test]
-    fn srgb_to_oklab_test() {
-        let srgb: Vec3<f32> = (1.0, 0.0, 1.0).into();
-        let expected: Vec3<f32> = (0.702, 0.275, -0.169).into();
-        let pcs = BuiltinColorProfile::Srgb.device_to_pcs(srgb);
-        let actual = BuiltinColorProfile::Oklab.pcs_to_device(pcs);
-        let error = (actual - expected).abs();
-
-        assert!(
-            error.lt(TOLERANCE).all(),
-            "error too large\n    expected {expected:?}\n    actual   {actual:?}\n    PCS      {pcs:?}\n    error    {error:?}"
+    /// A 3-channel version of [ColorProfile::from_pcs]
+    ///
+    /// # Panics
+    ///
+    /// Panics if [ColorProfile::color_channels] does not equals to 3 before calling this method.
+    fn from_pcs_3ch(&self, pcs: Vec3, intent: RenderingIntent) -> Vec3 {
+        assert_eq!(
+            self.color_channels().get(),
+            3,
+            "Only works on 3-channel color profile"
         );
-
-        let actual = convert_color(
-            &BuiltinColorProfile::Srgb,
-            &BuiltinColorProfile::Oklab,
-            srgb,
-        );
-
-        assert!(
-            error.lt(TOLERANCE).all(),
-            "error too large\n    expected {expected:?}\n    actual   {actual:?}\n    PCS      {pcs:?}\n    error    {error:?}"
-        );
+        let mut media = [0.0; 3];
+        self.from_pcs(pcs, &mut media, intent);
+        vec3(media[0], media[1], media[2])
     }
+}
+
+/// Rendering intents
+pub enum RenderingIntent {
+    /// Media-relative colorimetric rendering intent
+    ///
+    /// The tristimulus values is scaled so that the media white point maps to profile connecting space's white point
+    /// (which is D50). Commonly used for converting from document color to printer color for printing.
+    ///
+    /// When implementing [ColorProfile::to_pcs], the output should be chromatically adapted to D50. When impleenting
+    /// [ColorProfile::from_pcs], the input is chromatically adapted to XYZ D50, so if the media white point is
+    /// different, the implementation should reverse the chromatic adaptation step.
+    Relative,
+
+    /// PCS-absolute colorimetric rendering intent
+    ///
+    /// The tristimulus values of source space's white point are kept as-is when converting to profile connecting space
+    /// (a.k.a not using chromatic adaptation). Commonly used for soft proofing (previewing what the prints should look
+    /// like if it were illuminated by the monitor).
+    ///
+    /// When implementing [ColorProfile::to_pcs], the output should be kept as-is (rather than being chromatically
+    /// adapted, unlike relative colorimetric). When implementing [ColorProfile::from_pcs], the input should be treated
+    /// as if it were illuminated under media white point.
+    Absolute,
+
+    /// Vendor-specific perceptual rendering intent
+    ///
+    /// This rendering intent is intended for compressing the color gamut of source color space to output color space so
+    /// that color relativity is kept the same. However, the profile supporting perceptual intent tends to "guess" what
+    /// the source gamut is, which could make the result less saturated if the source gamut is smaller than profile's
+    /// predicted gamut. Therefore, it is recommended to create perceptual intent profile that is linked to known input
+    /// source gamut, such as the gamut of sRGB or P3.
+    ///
+    /// Not all color profile supports perceptual rendering intent. When a profile doesn't support perceptual intent, it
+    /// should fallback to relative colorimetric instead.
+    Perceptual,
+
+    /// Vendor-specific saturation rendering intent
+    ///
+    /// This rendering intent is intended for converting simple graphics like graphs or basic shapes. As such, color
+    /// relativity in this rendering intent usually get thrown away in favor of better graphics clarity.
+    ///
+    /// Not all color profile supports saturation rendering intent. When a profile doesn't support saturation intent, it
+    /// should fallback to relative colorimetric instead.
+    Saturation,
 }

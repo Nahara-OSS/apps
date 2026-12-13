@@ -1,12 +1,9 @@
 //! Nahara's Crabified Color Library
 
-#![no_std]
+pub(crate) mod internal;
 
-#[cfg(feature = "std")]
-extern crate std;
-
-pub mod constant;
-pub mod illuminant;
+pub mod builtin;
 pub mod model;
 pub mod profile;
 pub mod trc;
+pub mod utils;
