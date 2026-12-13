@@ -12,7 +12,7 @@ use crate::{
 /// Profile connecting space
 ///
 /// Perform no conversion between media space and profile connecting space.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
+#[derive(Debug, Clone, Copy, Default, Hash)]
 pub struct Pcs;
 
 impl ColorProfile for Pcs {
@@ -49,7 +49,7 @@ impl ColorProfile for Pcs {
 ///
 /// RGB color space with D65 white point, primaries and piecewise tone response function as described in IEC 61966-2-1
 /// standard. This is also the most common color space with compatibility with most applications.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
+#[derive(Debug, Clone, Copy, Default, Hash)]
 pub struct Srgb;
 
 impl ColorProfile for Srgb {
@@ -88,7 +88,7 @@ impl ColorProfile for Srgb {
 ///
 /// A linear TRC and unbounded alternative to [Srgb]. White point and primaries are the same as [Srgb], but with linear
 /// tone response curve and unbounded color channel values (allowing channel values to go outside 0.00 - 1.00 range).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
+#[derive(Debug, Clone, Copy, Default, Hash)]
 pub struct Scrgb;
 
 impl ColorProfile for Scrgb {
@@ -135,7 +135,7 @@ impl ColorProfile for Scrgb {
 /// A perceptually uniform color space for mixing colors.
 ///
 /// More details about Oklab can be found at <https://bottosson.github.io/posts/oklab>.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
+#[derive(Debug, Clone, Copy, Default, Hash)]
 pub struct Oklab;
 
 impl ColorProfile for Oklab {
