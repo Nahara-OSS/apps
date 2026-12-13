@@ -1,3 +1,5 @@
+//! Fixed-point decimals
+
 use std::error::Error;
 
 pub trait Fixed {}

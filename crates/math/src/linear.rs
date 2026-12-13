@@ -1,10 +1,12 @@
-//! Additional linear algebra items
+//! Linear algebra operations
 
 use std::ops::{Add, Div, Mul, Sub};
 
 use num_traits::Zero;
 
 /// Find LU decomposition of a matrix
+///
+/// The final matrix consists of lower triangle and upper triangle combined into a single square matrix.
 pub fn lu_decomp<const N: usize, E>(mat: &[[E; N]; N]) -> [[E; N]; N]
 where
     E: Zero + Add<Output = E> + Sub<Output = E> + Mul<Output = E> + Div<Output = E> + Copy,
@@ -37,6 +39,8 @@ where
 }
 
 /// Solve linear algebra system using LU decomposition
+///
+/// Solves for `y` in `y = M * x`, where `M` is the matrix, `x` and `y` are vectors.
 pub fn solve_lu<const N: usize, E>(mat: &[[E; N]; N], y: &[E; N]) -> [E; N]
 where
     E: Zero + Add<Output = E> + Sub<Output = E> + Mul<Output = E> + Div<Output = E> + Copy,
