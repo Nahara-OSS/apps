@@ -1,6 +1,7 @@
 use core::num::NonZero;
 
 use glam::{Vec3, vec3};
+use nahara_crablib_math::linear::lerp_slice_f32;
 
 /// Represent a color profile
 ///
@@ -71,6 +72,7 @@ pub trait ColorProfile {
 }
 
 /// Rendering intents
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RenderingIntent {
     /// Media-relative colorimetric rendering intent
     ///
@@ -80,6 +82,7 @@ pub enum RenderingIntent {
     /// When implementing [ColorProfile::to_pcs], the output should be chromatically adapted to D50. When impleenting
     /// [ColorProfile::from_pcs], the input is chromatically adapted to XYZ D50, so if the media white point is
     /// different, the implementation should reverse the chromatic adaptation step.
+    #[default]
     Relative,
 
     /// PCS-absolute colorimetric rendering intent
