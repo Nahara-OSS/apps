@@ -47,6 +47,22 @@ pub trait ColorProfile {
     /// Panics if the length of output array does not equals to [ColorProfile::color_channels].
     fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent);
 
+    /// A 3-channel version of [ColorProfile::mix_color]
+    ///
+    /// # Panics
+    ///
+    /// Panics if [ColorProfile::color_channels] does not equals to 3 before calling this method.
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, ratio: f32) -> Vec3 {
+        assert_eq!(
+            self.color_channels().get(),
+            3,
+            "Only works on 3-channel color profile"
+        );
+        let mut out = [0.0; 3];
+        self.mix_color(&a.to_array(), &b.to_array(), ratio, &mut out);
+        Vec3::from_array(out)
+    }
+
     /// A 3-channel version of [ColorProfile::to_pcs]
     ///
     /// # Panics

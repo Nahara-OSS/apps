@@ -23,6 +23,15 @@ impl ColorProfile for Pcs {
     }
 
     #[inline]
+    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+        assert_eq!(a.len(), 3, "Input A length must be 3");
+        assert_eq!(b.len(), 3, "Input B length must be 3");
+        assert_eq!(out.len(), 3, "Output length must be 3");
+        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), ratio)
+            .write_to_slice(out);
+    }
+
+    #[inline]
     fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
         assert_eq!(media.len(), 3, "Input array length must be 3");
         self.to_pcs_3ch(Vec3::from_slice(media), intent)
@@ -32,6 +41,11 @@ impl ColorProfile for Pcs {
     fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
         assert_eq!(out.len(), 3, "Output array length must be 3");
         self.from_pcs_3ch(pcs, intent).write_to_slice(out);
+    }
+
+    #[inline]
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, ratio: f32) -> Vec3 {
+        Vec3::lerp(a, b, ratio)
     }
 
     #[inline]
@@ -60,6 +74,15 @@ impl ColorProfile for Srgb {
     }
 
     #[inline]
+    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+        assert_eq!(a.len(), 3, "Input A length must be 3");
+        assert_eq!(b.len(), 3, "Input B length must be 3");
+        assert_eq!(out.len(), 3, "Output length must be 3");
+        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), ratio)
+            .write_to_slice(out);
+    }
+
+    #[inline]
     fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
         assert_eq!(media.len(), 3, "Input array length must be 3");
         self.to_pcs_3ch(Vec3::from_slice(media), intent)
@@ -69,6 +92,11 @@ impl ColorProfile for Srgb {
     fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
         assert_eq!(out.len(), 3, "Output array length must be 3");
         self.from_pcs_3ch(pcs, intent).write_to_slice(out);
+    }
+
+    #[inline]
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, ratio: f32) -> Vec3 {
+        Vec3::lerp(a, b, ratio)
     }
 
     #[inline]
@@ -99,6 +127,15 @@ impl ColorProfile for Scrgb {
     }
 
     #[inline]
+    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+        assert_eq!(a.len(), 3, "Input A length must be 3");
+        assert_eq!(b.len(), 3, "Input B length must be 3");
+        assert_eq!(out.len(), 3, "Output length must be 3");
+        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), ratio)
+            .write_to_slice(out);
+    }
+
+    #[inline]
     fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
         assert_eq!(media.len(), 3, "Input array length must be 3");
         self.to_pcs_3ch(Vec3::from_slice(media), intent)
@@ -108,6 +145,11 @@ impl ColorProfile for Scrgb {
     fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
         assert_eq!(out.len(), 3, "Output array length must be 3");
         self.from_pcs_3ch(pcs, intent).write_to_slice(out);
+    }
+
+    #[inline]
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, ratio: f32) -> Vec3 {
+        Vec3::lerp(a, b, ratio)
     }
 
     #[inline]
@@ -146,6 +188,15 @@ impl ColorProfile for Oklab {
     }
 
     #[inline]
+    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+        assert_eq!(a.len(), 3, "Input A length must be 3");
+        assert_eq!(b.len(), 3, "Input B length must be 3");
+        assert_eq!(out.len(), 3, "Output length must be 3");
+        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), ratio)
+            .write_to_slice(out);
+    }
+
+    #[inline]
     fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
         assert_eq!(media.len(), 3, "Input array length must be 3");
         self.to_pcs_3ch(Vec3::from_slice(media), intent)
@@ -155,6 +206,11 @@ impl ColorProfile for Oklab {
     fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
         assert_eq!(out.len(), 3, "Output array length must be 3");
         self.from_pcs_3ch(pcs, intent).write_to_slice(out);
+    }
+
+    #[inline]
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, ratio: f32) -> Vec3 {
+        Vec3::lerp(a, b, ratio)
     }
 
     #[inline]
