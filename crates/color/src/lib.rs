@@ -1,4 +1,6 @@
-//! Nahara's Crabified Color Library
+//! Nahara's Colorist
+//!
+//! Color management and conversion module for desktop applications.
 
 pub(crate) mod internal;
 

@@ -7,7 +7,7 @@ use std::{
 
 use clap::{Parser, ValueEnum};
 use glam::{Vec3, vec3};
-use nahara_crablib_color::model::{hsl2rgb, hsv2rgb};
+use nahara_colorist::model::{hsl2rgb, hsv2rgb};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args = Args::parse();

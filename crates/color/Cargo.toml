@@ -1,6 +1,6 @@
 #:schema https://www.schemastore.org/cargo.json
 [package]
-name = "nahara-crablib-color"
+name = "nahara-colorist"
 license = "MIT OR Apache-2.0"
 version.workspace = true
 edition.workspace = true
