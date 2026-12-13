@@ -1,13 +1,13 @@
 use clap::Parser;
-use nahara_crablib_geometry::bezier::CubicBezier;
-use nahara_crablib_math::vector::Vec2;
+use glam::{Vec2, vec2};
+use nahara_crablib_geometry::bezier::adaptive_cubic_bezier;
 use std::{error::Error, fs::File, io::Write};
 
 /// Plot bezier curve with adaptive cubic bezier curve algorithm
 #[derive(Parser, Debug)]
 struct Args {
     /// Path to save the plotted curve
-    #[arg(short, long, default_value = "./adaptive-bezier.svg")]
+    #[arg(short, long, default_value = "output.svg")]
     output: String,
 }
 
@@ -20,10 +20,15 @@ fn main() -> Result<(), Box<dyn Error>> {
             .as_bytes(),
     )?;
 
-    let curve: CubicBezier<Vec2<f32>> =
-        CubicBezier::new((0.0, 100.0), (50.0, 100.0), (50.0, 0.0), (100.0, 0.0));
-
-    for Vec2::<f32> { x, y } in curve.adaptive_iter(0.5).skip(1) {
+    for Vec2 { x, y } in adaptive_cubic_bezier(
+        vec2(0.0, 100.0),
+        vec2(50.0, 100.0),
+        vec2(50.0, 0.0),
+        vec2(100.0, 0.0),
+        0.5,
+    )
+    .skip(1)
+    {
         file.write(format!(" L{},{}", x, y).as_bytes())?;
     }
 
