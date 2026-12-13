@@ -24,7 +24,14 @@ pub trait ColorProfile {
     /// # Panics
     ///
     /// Panics if the length of A, B or output arrays does not equals to [ColorProfile::color_channels].
-    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]);
+    #[inline]
+    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+        let channels = self.color_channels().get();
+        assert_eq!(a.len(), channels, "Input A length must be {channels}");
+        assert_eq!(b.len(), channels, "Input B length must be {channels}");
+        assert_eq!(out.len(), channels, "Output length must be {channels}");
+        lerp_slice_f32(a, b, ratio, out);
+    }
 
     /// Convert media color space values to profile connecting space
     ///
