@@ -22,7 +22,7 @@ pub fn lerp_slice_f32(a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
         all(target_arch = "x86_64", target_feature = "sse") => lerp_slice_f32_x86_64_sse(a, b, ratio, out),
         _ => {
             for ((out, a), b) in out.iter_mut().zip(a).zip(b) {
-                *out = a * inv_ratio + b * ratio;
+                *out = a * (1.0 - ratio) + b * ratio;
             }
         }
     }
