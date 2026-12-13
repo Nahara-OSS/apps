@@ -62,3 +62,29 @@ pub fn mix_color(
     let pcs_c = mix_profile.to_pcs(&mix_c, intent);
     src_profile.from_pcs(pcs_c, out, intent);
 }
+
+/// 3-channel version of [mix_color]
+///
+/// # Panics
+///
+/// Panics when [ColorProfile::color_channels] of source profile is not equals to 3.
+#[inline]
+pub fn mix_color_3ch(
+    src_profile: &dyn ColorProfile,
+    mix_profile: &dyn ColorProfile,
+    intent: RenderingIntent,
+    src_a: Vec3,
+    src_b: Vec3,
+    ratio: f32,
+) -> Vec3 {
+    let pcs_a = src_profile.to_pcs_3ch(src_a, intent);
+    let pcs_b = src_profile.to_pcs_3ch(src_b, intent);
+    let mut mix_a = vec![0.0; mix_profile.color_channels().get()].into_boxed_slice();
+    let mut mix_b = vec![0.0; mix_profile.color_channels().get()].into_boxed_slice();
+    let mut mix_c = vec![0.0; mix_profile.color_channels().get()].into_boxed_slice();
+    mix_profile.from_pcs(pcs_a, &mut mix_a, intent);
+    mix_profile.from_pcs(pcs_b, &mut mix_b, intent);
+    mix_profile.mix_color(&mix_a, &mix_b, ratio, &mut mix_c);
+    let pcs_c = mix_profile.to_pcs(&mix_c, intent);
+    src_profile.from_pcs_3ch(pcs_c, intent)
+}
