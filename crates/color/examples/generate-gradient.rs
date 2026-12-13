@@ -1,50 +1,50 @@
 use core::f32;
-use std::{
-    error::Error,
-    fmt::{Display, Formatter},
-    fs::File,
+use std::{error::Error, fs::File, str::FromStr};
+
+use clap::{Parser, Subcommand, ValueEnum};
+use glam::{Vec3, vec3};
+use nahara_colorist::{
+    builtin::{Oklab, Pcs, Scrgb, Srgb},
+    profile::RenderingIntent,
+    utils::mix_color_3ch,
 };
 
-use clap::{Parser, ValueEnum};
-use glam::{Vec3, vec3};
-use nahara_colorist::model::{hsl2rgb, hsv2rgb};
-
 fn main() -> Result<(), Box<dyn Error>> {
-    let args = Args::parse();
-    let mut data = Box::<[u8]>::new_uninit_slice(args.width * args.height * 3);
+    let cli = Cli::parse();
+    let mut data = Box::<[u8]>::new_uninit_slice(cli.width * cli.height * 3);
+    let intent = cli.intent.to_colorist();
 
     for (i, pixel) in data.chunks_exact_mut(3).enumerate() {
-        let x = (i % args.width) as f32 / (args.width - 1) as f32;
-        let y = 1.0 - (i / args.width) as f32 / (args.height - 1) as f32;
-        let Vec3 { x: r, y: g, z: b } = args.sample(x, y) * 255.0;
-        let r = r as u8;
-        let g = g as u8;
-        let b = b as u8;
-
-        // SAFETY: `pixel` is a chunk of 3 elements; the `get_unchecked_mut()` calls will only access items at index 0,
-        // 1 and 2.
-        unsafe {
-            pixel.get_unchecked_mut(0).write(r);
-            pixel.get_unchecked_mut(1).write(g);
-            pixel.get_unchecked_mut(2).write(b);
-        }
+        let ix = i % cli.width;
+        let iy = i / cli.width;
+        let x = ix as f32 / (cli.width - 1) as f32;
+        let y = iy as f32 / (cli.height - 1) as f32;
+        let Vec3 { x, y, z } = cli.ty.sample(x, y, cli.mix_space, intent) * 255.0;
+        pixel[0].write(x as u8);
+        pixel[1].write(y as u8);
+        pixel[2].write(z as u8);
     }
 
-    // SAFETY: all elements are intialized from above code
+    // SAFETY: the data is initialized in for-loop
     let data = unsafe { data.assume_init() };
 
-    let file = File::create(args.output)?;
-    let mut encoder = png::Encoder::new(file, args.width as u32, args.height as u32);
+    let file = File::create(cli.output.clone())?;
+    let mut encoder = png::Encoder::new(file, cli.width as u32, cli.height as u32);
     encoder.set_color(png::ColorType::Rgb);
     encoder.set_depth(png::BitDepth::Eight);
     let mut writer = encoder.write_header()?;
     writer.write_image_data(&data)?;
+
+    if !cli.silent {
+        println!("Written to {}", cli.output);
+    }
+
     Ok(())
 }
 
 /// Generate a gradient bitmap with colors mixed in specific color spaces
 #[derive(Parser)]
-struct Args {
+struct Cli {
     /// Path to image output
     #[arg(short, long, default_value_t = "output.png".into())]
     output: String,
@@ -57,97 +57,197 @@ struct Args {
     #[arg(short = 'H', long, default_value_t = 1024)]
     height: usize,
 
-    /// Red channel axis (RGB only)
-    #[arg(long, default_value_t = Axis::X)]
-    red: Axis,
+    /// Color mixing space
+    #[arg(long, default_value_t = MixingSpace::Srgb)]
+    mix_space: MixingSpace,
 
-    /// Green channel axis (RGB only)
-    #[arg(long, default_value_t = Axis::Y)]
-    green: Axis,
+    /// Rendering intent when converting between sRGB and color mixing space
+    #[arg(long, default_value_t = RenderingIntentCli::Relative)]
+    intent: RenderingIntentCli,
 
-    /// Blue channel axis (RGB only)
-    #[arg(long, default_value_t = Axis::Z)]
-    blue: Axis,
+    /// Silent mode
+    #[arg(short = 's', long)]
+    silent: bool,
 
-    /// Hue channel axis (HSL/HSV only)
-    #[arg(long, default_value_t = Axis::X)]
-    hue: Axis,
-
-    /// Saturation channel axis (HSL/HSV only)
-    #[arg(long, default_value_t = Axis::Z)]
-    sat: Axis,
-
-    /// Value channel axis (HSV only)
-    #[arg(long, default_value_t = Axis::Y)]
-    val: Axis,
-
-    /// Lightness channel axis (HSL/LCH only)
-    #[arg(long, default_value_t = Axis::Y)]
-    lig: Axis,
-
-    /// Z constant value (default to 1.0 for saturation/value and 0.5 for everything else)
-    #[arg(short, long)]
-    z: Option<f32>,
-
-    /// Color space to mix the colors
-    space: MixingSpace,
+    #[command(subcommand)]
+    ty: GradientType,
 }
 
-impl Args {
-    fn z(&self) -> f32 {
-        self.z.unwrap_or(match self.space {
-            MixingSpace::SrgbHsv if let Axis::Z = self.val => 1.0,
-            MixingSpace::SrgbHsv | MixingSpace::SrgbHsl if let Axis::Z = self.sat => 1.0,
-            _ => 0.5,
-        })
-    }
+#[derive(Subcommand)]
+enum GradientType {
+    /// Gradient strip
+    Strip {
+        /// Gradient strip direction
+        #[arg(short = 'D', long, default_value_t = Direction::LeftToRight)]
+        dir: Direction,
 
-    fn sample(&self, x: f32, y: f32) -> Vec3 {
-        let input = vec3(x, y, self.z());
+        #[arg(value_name = "#RRGGBB")]
+        stops: Vec<Color>,
+    },
 
-        match self.space {
-            MixingSpace::Srgb => map_axes(input, self.red, self.green, self.blue),
-            MixingSpace::SrgbHsv => hsv2rgb(map_axes(input, self.hue, self.sat, self.val)),
-            MixingSpace::SrgbHsl => hsl2rgb(map_axes(input, self.hue, self.sat, self.lig)),
+    /// 4-corner gradient
+    Corners {
+        /// Top-left corner
+        #[arg(short = '1', long, value_name = "#RRGGBB")]
+        tl: Color,
+
+        /// Top-right corner
+        #[arg(short = '2', long, value_name = "#RRGGBB")]
+        tr: Color,
+
+        /// Bottom-left corner
+        #[arg(short = '3', long, value_name = "#RRGGBB")]
+        bl: Color,
+
+        /// Bottom-left corner
+        #[arg(short = '4', long, value_name = "#RRGGBB")]
+        br: Color,
+    },
+}
+
+impl GradientType {
+    fn sample(&self, x: f32, y: f32, mix_space: MixingSpace, intent: RenderingIntent) -> Vec3 {
+        match self {
+            Self::Strip { stops, .. } if stops.len() == 0 => vec3(0.0, 0.0, 0.0),
+
+            Self::Strip { dir, stops } => {
+                let p = dir.sample(x, y).clamp(0.0, 1.0);
+                let i = p * (stops.len() - 1) as f32;
+                let p = i.fract();
+                let i = i as usize;
+
+                if i >= stops.len() - 1 {
+                    stops.last().expect("len is 1+").0
+                } else {
+                    let a = stops[i].0;
+                    let b = stops[i + 1].0;
+                    mix_space.mix_from_srgb(a, b, p, intent)
+                }
+            }
+
+            Self::Corners { tl, tr, bl, br } => {
+                let top = mix_space.mix_from_srgb(tl.0, tr.0, x, intent);
+                let bot = mix_space.mix_from_srgb(bl.0, br.0, x, intent);
+                mix_space.mix_from_srgb(top, bot, y, intent)
+            }
         }
     }
 }
 
-#[derive(ValueEnum, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(ValueEnum, Clone, Copy)]
+enum Direction {
+    LeftToRight,
+    RightToLeft,
+    TopToBottom,
+    BottomToTop,
+}
+
+impl ToString for Direction {
+    fn to_string(&self) -> String {
+        match self {
+            Self::LeftToRight => "left-to-right".into(),
+            Self::RightToLeft => "right-to-left".into(),
+            Self::TopToBottom => "top-to-bottom".into(),
+            Self::BottomToTop => "bottom-to-top".into(),
+        }
+    }
+}
+
+impl Direction {
+    #[inline]
+    fn sample(&self, x: f32, y: f32) -> f32 {
+        match self {
+            Self::LeftToRight => x,
+            Self::RightToLeft => 1.0 - x,
+            Self::TopToBottom => y,
+            Self::BottomToTop => 1.0 - y,
+        }
+    }
+}
+
+#[derive(ValueEnum, Clone, Copy)]
+enum RenderingIntentCli {
+    Relative,
+    Absolute,
+    Perceptual,
+    Saturation,
+}
+
+impl ToString for RenderingIntentCli {
+    fn to_string(&self) -> String {
+        match self {
+            Self::Relative => "relative".into(),
+            Self::Absolute => "absolute".into(),
+            Self::Perceptual => "perceptual".into(),
+            Self::Saturation => "saturation".into(),
+        }
+    }
+}
+
+impl RenderingIntentCli {
+    #[inline]
+    fn to_colorist(&self) -> RenderingIntent {
+        match self {
+            Self::Relative => RenderingIntent::Relative,
+            Self::Absolute => RenderingIntent::Absolute,
+            Self::Perceptual => RenderingIntent::Perceptual,
+            Self::Saturation => RenderingIntent::Saturation,
+        }
+    }
+}
+
+#[derive(ValueEnum, Clone, Copy)]
 enum MixingSpace {
     Srgb,
-    SrgbHsv,
-    SrgbHsl,
+    Scrgb,
+    Oklab,
+    Xyz,
 }
 
-#[derive(Clone, Copy, ValueEnum, PartialEq, Eq, PartialOrd, Ord)]
-enum Axis {
-    X,
-    Y,
-    Z,
-}
-
-impl Axis {
-    fn select(&self, v: Vec3) -> f32 {
+impl ToString for MixingSpace {
+    fn to_string(&self) -> String {
         match self {
-            Self::X => v.x,
-            Self::Y => v.y,
-            Self::Z => v.z,
+            Self::Srgb => "srgb".into(),
+            Self::Scrgb => "scrgb".into(),
+            Self::Oklab => "oklab".into(),
+            Self::Xyz => "xyz".into(),
         }
     }
 }
 
-impl Display for Axis {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::X => write!(f, "x"),
-            Self::Y => write!(f, "y"),
-            Self::Z => write!(f, "z"),
-        }
+impl MixingSpace {
+    #[inline]
+    fn mix_from_srgb(&self, a: Vec3, b: Vec3, ratio: f32, intent: RenderingIntent) -> Vec3 {
+        mix_color_3ch(
+            &Srgb,
+            match self {
+                Self::Srgb => &Srgb,
+                Self::Scrgb => &Scrgb,
+                Self::Oklab => &Oklab,
+                Self::Xyz => &Pcs,
+            },
+            intent,
+            a,
+            b,
+            ratio,
+        )
     }
 }
 
-#[inline]
-fn map_axes(input: Vec3, x: Axis, y: Axis, z: Axis) -> Vec3 {
-    vec3(x.select(input), y.select(input), z.select(input))
+#[derive(Clone, Copy)]
+#[repr(transparent)]
+pub struct Color(Vec3);
+
+impl FromStr for Color {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            s if s.starts_with('#') && s.len() == 7 => u32::from_str_radix(&s[1..7], 16)
+                .map(|v| ((v & 0xFF0000) >> 16, (v & 0x00FF00) >> 8, (v & 0x0000FF)))
+                .map(|(r, g, b)| Color(vec3(r as f32, g as f32, b as f32) / 255.0))
+                .map_err(|e| e.to_string()),
+            _ => Err("Color should starts with '#' followed by 6 hex digits".into()),
+        }
+    }
 }
