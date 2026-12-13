@@ -3,6 +3,7 @@
 use std::num::NonZero;
 
 use glam::{Mat3, Vec3, vec3};
+use nahara_crablib_math::linear::lerp_slice_f32;
 
 use crate::{
     internal::CHROMATIC_ADAPTATION_D65_D50,
@@ -49,10 +50,7 @@ impl ColorProfile for Srgb {
         assert_eq!(a.len(), 3, "Input array A must have exactly 3 elements");
         assert_eq!(b.len(), 3, "Input array B must have exactly 3 elements");
         assert_eq!(out.len(), 3, "Output array must have exactly 3 elements");
-
-        for ((out, a), b) in out.iter_mut().zip(a).zip(b) {
-            *out = a * (1.0 - ratio) + b * ratio;
-        }
+        lerp_slice_f32(a, b, ratio, out);
     }
 
     #[inline]
@@ -121,10 +119,7 @@ impl ColorProfile for Oklab {
         assert_eq!(a.len(), 3, "Input array A must have exactly 3 elements");
         assert_eq!(b.len(), 3, "Input array B must have exactly 3 elements");
         assert_eq!(out.len(), 3, "Output array must have exactly 3 elements");
-
-        for ((out, a), b) in out.iter_mut().zip(a).zip(b) {
-            *out = a * (1.0 - ratio) + b * ratio;
-        }
+        lerp_slice_f32(a, b, ratio, out);
     }
 
     #[inline]
