@@ -4,7 +4,7 @@ use std::{error::Error, fs::File, str::FromStr};
 use clap::{Parser, Subcommand, ValueEnum};
 use glam::{Vec3, vec3};
 use nahara_colorist::{
-    builtin::{Oklab, Pcs, Scrgb, Srgb},
+    builtin::{Oklab, PcsXyz, Scrgb, Srgb},
     profile::RenderingIntent,
     utils::mix_color_3ch,
 };
@@ -224,7 +224,7 @@ impl MixingSpace {
                 Self::Srgb => &Srgb,
                 Self::Scrgb => &Scrgb,
                 Self::Oklab => &Oklab,
-                Self::Xyz => &Pcs,
+                Self::Xyz => &PcsXyz,
             },
             intent,
             a,

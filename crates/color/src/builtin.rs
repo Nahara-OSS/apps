@@ -1,4 +1,11 @@
 //! Built-in color profiles
+//!
+//! This module provides the following built-in color profiles:
+//!
+//! - [PcsXyz]
+//! - [Srgb]
+//! - [Scrgb]
+//! - [Oklab]
 
 use std::num::NonZero;
 
@@ -9,13 +16,14 @@ use crate::{
     profile::{ColorProfile, RenderingIntent},
 };
 
-/// Profile connecting space
+/// Profile connecting space in tristimulus values
 ///
-/// Perform no conversion between media space and profile connecting space.
+/// This is the color space that perform no conversion on values between media space and profile connecting space. The
+/// media color model is XYZ, which is independent of device and white point.
 #[derive(Debug, Clone, Copy, Default, Hash)]
-pub struct Pcs;
+pub struct PcsXyz;
 
-impl ColorProfile for Pcs {
+impl ColorProfile for PcsXyz {
     #[inline]
     fn color_channels(&self) -> NonZero<usize> {
         // SAFETY: 3 is non-zero
@@ -23,11 +31,11 @@ impl ColorProfile for Pcs {
     }
 
     #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
         assert_eq!(a.len(), 3, "Input A length must be 3");
         assert_eq!(b.len(), 3, "Input B length must be 3");
         assert_eq!(out.len(), 3, "Output length must be 3");
-        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), ratio)
+        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
             .write_to_slice(out);
     }
 
@@ -44,8 +52,8 @@ impl ColorProfile for Pcs {
     }
 
     #[inline]
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, ratio: f32) -> Vec3 {
-        Vec3::lerp(a, b, ratio)
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
+        Vec3::lerp(a, b, a_to_b)
     }
 
     #[inline]
@@ -74,11 +82,11 @@ impl ColorProfile for Srgb {
     }
 
     #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
         assert_eq!(a.len(), 3, "Input A length must be 3");
         assert_eq!(b.len(), 3, "Input B length must be 3");
         assert_eq!(out.len(), 3, "Output length must be 3");
-        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), ratio)
+        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
             .write_to_slice(out);
     }
 
@@ -95,8 +103,8 @@ impl ColorProfile for Srgb {
     }
 
     #[inline]
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, ratio: f32) -> Vec3 {
-        Vec3::lerp(a, b, ratio)
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
+        Vec3::lerp(a, b, a_to_b)
     }
 
     #[inline]
@@ -127,11 +135,11 @@ impl ColorProfile for Scrgb {
     }
 
     #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
         assert_eq!(a.len(), 3, "Input A length must be 3");
         assert_eq!(b.len(), 3, "Input B length must be 3");
         assert_eq!(out.len(), 3, "Output length must be 3");
-        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), ratio)
+        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
             .write_to_slice(out);
     }
 
@@ -148,8 +156,8 @@ impl ColorProfile for Scrgb {
     }
 
     #[inline]
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, ratio: f32) -> Vec3 {
-        Vec3::lerp(a, b, ratio)
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
+        Vec3::lerp(a, b, a_to_b)
     }
 
     #[inline]
@@ -188,11 +196,11 @@ impl ColorProfile for Oklab {
     }
 
     #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], ratio: f32, out: &mut [f32]) {
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
         assert_eq!(a.len(), 3, "Input A length must be 3");
         assert_eq!(b.len(), 3, "Input B length must be 3");
         assert_eq!(out.len(), 3, "Output length must be 3");
-        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), ratio)
+        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
             .write_to_slice(out);
     }
 
@@ -209,8 +217,8 @@ impl ColorProfile for Oklab {
     }
 
     #[inline]
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, ratio: f32) -> Vec3 {
-        Vec3::lerp(a, b, ratio)
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
+        Vec3::lerp(a, b, a_to_b)
     }
 
     #[inline]
