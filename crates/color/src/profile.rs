@@ -30,7 +30,6 @@
 use core::num::NonZero;
 
 use glam::{Vec3, vec3};
-use nahara_crablib_math::linear::lerp_slice_f32;
 
 /// Represent a color profile
 ///
@@ -66,7 +65,12 @@ pub trait ColorProfile {
         assert_eq!(a.len(), channels, "Input A length must be {channels}");
         assert_eq!(b.len(), channels, "Input B length must be {channels}");
         assert_eq!(out.len(), channels, "Output length must be {channels}");
-        lerp_slice_f32(a, b, a_to_b, out);
+
+        let b_to_a = 1.0 - a_to_b;
+
+        for ((out, a), b) in out.iter_mut().zip(a).zip(b) {
+            *out = a * b_to_a + b * a_to_b;
+        }
     }
 
     /// Convert media color space values to profile connecting space
