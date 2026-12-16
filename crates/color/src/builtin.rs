@@ -3,6 +3,7 @@
 //! This module provides the following built-in color profiles:
 //!
 //! - [PcsXyz]
+//! - [PcsLab]
 //! - [Srgb]
 //! - [Scrgb]
 //! - [Oklab]
@@ -12,9 +13,41 @@ use std::num::NonZero;
 use glam::Vec3;
 
 use crate::{
-    internal::{CHROMATIC_ADAPTATION_D65_D50, OKLAB_M1, OKLAB_M2, SCRGB_TO_XYZ, SRGB_TRC},
+    internal::{CHROMATIC_ADAPTATION_D65_D50, D50, OKLAB_M1, OKLAB_M2, SCRGB_TO_XYZ, SRGB_TRC},
+    model::{lab2xyz, xyz2lab},
     profile::{ColorProfile, RenderingIntent},
 };
+
+macro_rules! impl_3ch_profile {
+    () => {
+        #[inline]
+        fn color_channels(&self) -> NonZero<usize> {
+            // SAFETY: 3 is non-zero
+            unsafe { NonZero::new_unchecked(3) }
+        }
+
+        #[inline]
+        fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
+            assert_eq!(a.len(), 3, "Input A length must be 3");
+            assert_eq!(b.len(), 3, "Input B length must be 3");
+            assert_eq!(out.len(), 3, "Output length must be 3");
+            self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
+                .write_to_slice(out);
+        }
+
+        #[inline]
+        fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
+            assert_eq!(media.len(), 3, "Input array length must be 3");
+            self.to_pcs_3ch(Vec3::from_slice(media), intent)
+        }
+
+        #[inline]
+        fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
+            assert_eq!(out.len(), 3, "Output array length must be 3");
+            self.from_pcs_3ch(pcs, intent).write_to_slice(out);
+        }
+    };
+}
 
 /// Profile connecting space in tristimulus values
 ///
@@ -24,32 +57,7 @@ use crate::{
 pub struct PcsXyz;
 
 impl ColorProfile for PcsXyz {
-    #[inline]
-    fn color_channels(&self) -> NonZero<usize> {
-        // SAFETY: 3 is non-zero
-        unsafe { NonZero::new_unchecked(3) }
-    }
-
-    #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
-        assert_eq!(a.len(), 3, "Input A length must be 3");
-        assert_eq!(b.len(), 3, "Input B length must be 3");
-        assert_eq!(out.len(), 3, "Output length must be 3");
-        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
-            .write_to_slice(out);
-    }
-
-    #[inline]
-    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
-        assert_eq!(media.len(), 3, "Input array length must be 3");
-        self.to_pcs_3ch(Vec3::from_slice(media), intent)
-    }
-
-    #[inline]
-    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
-        assert_eq!(out.len(), 3, "Output array length must be 3");
-        self.from_pcs_3ch(pcs, intent).write_to_slice(out);
-    }
+    impl_3ch_profile!();
 
     #[inline]
     fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
@@ -67,6 +75,31 @@ impl ColorProfile for PcsXyz {
     }
 }
 
+/// Profile connecting space in Lab values with D50
+///
+/// This isthe color space that converts from XYZ values to Lab values, using D50 as reference white point.
+#[derive(Debug, Clone, Copy, Default, Hash)]
+pub struct PcsLab;
+
+impl ColorProfile for PcsLab {
+    impl_3ch_profile!();
+
+    #[inline]
+    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
+        Vec3::lerp(a, b, a_to_b)
+    }
+
+    #[inline]
+    fn to_pcs_3ch(&self, media: Vec3, _: RenderingIntent) -> Vec3 {
+        lab2xyz(media, D50)
+    }
+
+    #[inline]
+    fn from_pcs_3ch(&self, pcs: Vec3, _: RenderingIntent) -> Vec3 {
+        xyz2lab(pcs, D50)
+    }
+}
+
 /// sRGB IEC 61966-2-1
 ///
 /// RGB color space with D65 white point, primaries and piecewise tone response function as described in IEC 61966-2-1
@@ -75,32 +108,7 @@ impl ColorProfile for PcsXyz {
 pub struct Srgb;
 
 impl ColorProfile for Srgb {
-    #[inline]
-    fn color_channels(&self) -> NonZero<usize> {
-        // SAFETY: 3 is non-zero
-        unsafe { NonZero::new_unchecked(3) }
-    }
-
-    #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
-        assert_eq!(a.len(), 3, "Input A length must be 3");
-        assert_eq!(b.len(), 3, "Input B length must be 3");
-        assert_eq!(out.len(), 3, "Output length must be 3");
-        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
-            .write_to_slice(out);
-    }
-
-    #[inline]
-    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
-        assert_eq!(media.len(), 3, "Input array length must be 3");
-        self.to_pcs_3ch(Vec3::from_slice(media), intent)
-    }
-
-    #[inline]
-    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
-        assert_eq!(out.len(), 3, "Output array length must be 3");
-        self.from_pcs_3ch(pcs, intent).write_to_slice(out);
-    }
+    impl_3ch_profile!();
 
     #[inline]
     fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
@@ -128,32 +136,7 @@ impl ColorProfile for Srgb {
 pub struct Scrgb;
 
 impl ColorProfile for Scrgb {
-    #[inline]
-    fn color_channels(&self) -> NonZero<usize> {
-        // SAFETY: 3 is non-zero
-        unsafe { NonZero::new_unchecked(3) }
-    }
-
-    #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
-        assert_eq!(a.len(), 3, "Input A length must be 3");
-        assert_eq!(b.len(), 3, "Input B length must be 3");
-        assert_eq!(out.len(), 3, "Output length must be 3");
-        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
-            .write_to_slice(out);
-    }
-
-    #[inline]
-    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
-        assert_eq!(media.len(), 3, "Input array length must be 3");
-        self.to_pcs_3ch(Vec3::from_slice(media), intent)
-    }
-
-    #[inline]
-    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
-        assert_eq!(out.len(), 3, "Output array length must be 3");
-        self.from_pcs_3ch(pcs, intent).write_to_slice(out);
-    }
+    impl_3ch_profile!();
 
     #[inline]
     fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
@@ -189,32 +172,7 @@ impl ColorProfile for Scrgb {
 pub struct Oklab;
 
 impl ColorProfile for Oklab {
-    #[inline]
-    fn color_channels(&self) -> NonZero<usize> {
-        // SAFETY: 3 is non-zero
-        unsafe { NonZero::new_unchecked(3) }
-    }
-
-    #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
-        assert_eq!(a.len(), 3, "Input A length must be 3");
-        assert_eq!(b.len(), 3, "Input B length must be 3");
-        assert_eq!(out.len(), 3, "Output length must be 3");
-        self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
-            .write_to_slice(out);
-    }
-
-    #[inline]
-    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
-        assert_eq!(media.len(), 3, "Input array length must be 3");
-        self.to_pcs_3ch(Vec3::from_slice(media), intent)
-    }
-
-    #[inline]
-    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
-        assert_eq!(out.len(), 3, "Output array length must be 3");
-        self.from_pcs_3ch(pcs, intent).write_to_slice(out);
-    }
+    impl_3ch_profile!();
 
     #[inline]
     fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {

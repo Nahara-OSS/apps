@@ -54,17 +54,20 @@ pub const OKLAB_M2: Mat3 = Mat3 {
 pub const LAB_L_E: f32 = 216.0 / 24389.0;
 pub const LAB_L_K: f32 = 24389.0 / 27.0;
 
+/// D50 tristimulus values
+///
+/// This is also the reference white point for profile connecting space when converting between XYZ and Lab.
+pub const D50: Vec3 = Vec3 {
+    x: 0.96422,
+    y: 1.0,
+    z: 0.82521,
+};
+
 #[cfg(test)]
 mod tests {
     use glam::Vec3;
 
-    use crate::internal::CHROMATIC_ADAPTATION_D65_D50;
-
-    const D50: Vec3 = Vec3 {
-        x: 0.96422,
-        y: 1.0,
-        z: 0.82521,
-    };
+    use crate::internal::{CHROMATIC_ADAPTATION_D65_D50, D50};
 
     const D65: Vec3 = Vec3 {
         x: 0.95047,

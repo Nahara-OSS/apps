@@ -4,7 +4,7 @@ use std::{error::Error, fs::File, str::FromStr};
 use clap::{Parser, Subcommand, ValueEnum};
 use glam::{Vec3, vec3};
 use nahara_colorist::{
-    builtin::{Oklab, PcsXyz, Scrgb, Srgb},
+    builtin::{Oklab, PcsLab, PcsXyz, Scrgb, Srgb},
     profile::RenderingIntent,
     utils::mix_color_3ch,
 };
@@ -202,6 +202,7 @@ enum MixingSpace {
     Scrgb,
     Oklab,
     Xyz,
+    Lab,
 }
 
 impl ToString for MixingSpace {
@@ -211,6 +212,7 @@ impl ToString for MixingSpace {
             Self::Scrgb => "scrgb".into(),
             Self::Oklab => "oklab".into(),
             Self::Xyz => "xyz".into(),
+            Self::Lab => "lab".into(),
         }
     }
 }
@@ -225,6 +227,7 @@ impl MixingSpace {
                 Self::Scrgb => &Scrgb,
                 Self::Oklab => &Oklab,
                 Self::Xyz => &PcsXyz,
+                Self::Lab => &PcsLab,
             },
             intent,
             a,
