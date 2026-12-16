@@ -51,6 +51,9 @@ pub const OKLAB_M2: Mat3 = Mat3 {
     z_axis: vec3(-0.0040720468, 0.4505937099, -0.8086757660),
 };
 
+pub const LAB_L_E: f32 = 216.0 / 24389.0;
+pub const LAB_L_K: f32 = 24389.0 / 27.0;
+
 #[cfg(test)]
 mod tests {
     use glam::Vec3;
