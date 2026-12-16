@@ -24,7 +24,7 @@ fn main() {
                 cx.new(|_| Basic)
             },
         )
-        .expect("failed to open window");
+        .detach_and_log_err(cx);
 
         cx.activate(true);
     });
@@ -33,7 +33,7 @@ fn main() {
 struct Basic;
 
 impl Render for Basic {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         div()
             .font_family("Inter")
             .line_height(px(1.0))
