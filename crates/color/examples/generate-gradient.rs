@@ -6,7 +6,7 @@ use glam::{Vec3, vec3};
 use nahara_colorist::{
     builtin::{Oklab, PcsLab, PcsXyz, Scrgb, Srgb},
     profile::RenderingIntent,
-    utils::mix_color_3ch,
+    utils::mix_color,
 };
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -219,8 +219,9 @@ impl ToString for MixingSpace {
 
 impl MixingSpace {
     #[inline]
-    fn mix_from_srgb(&self, a: Vec3, b: Vec3, ratio: f32, intent: RenderingIntent) -> Vec3 {
-        mix_color_3ch(
+    fn mix_from_srgb(&self, a: Vec3, b: Vec3, a_to_b: f32, intent: RenderingIntent) -> Vec3 {
+        let mut result = [0.0; 3];
+        mix_color(
             &Srgb,
             match self {
                 Self::Srgb => &Srgb,
@@ -230,10 +231,12 @@ impl MixingSpace {
                 Self::Lab => &PcsLab,
             },
             intent,
-            a,
-            b,
-            ratio,
-        )
+            &a.to_array(),
+            &b.to_array(),
+            a_to_b,
+            &mut result,
+        );
+        Vec3::from_array(result)
     }
 }
 

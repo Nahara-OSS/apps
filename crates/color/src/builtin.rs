@@ -18,37 +18,6 @@ use crate::{
     profile::{ColorProfile, RenderingIntent},
 };
 
-macro_rules! impl_3ch_profile {
-    () => {
-        #[inline]
-        fn color_channels(&self) -> NonZero<usize> {
-            // SAFETY: 3 is non-zero
-            unsafe { NonZero::new_unchecked(3) }
-        }
-
-        #[inline]
-        fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
-            assert_eq!(a.len(), 3, "Input A length must be 3");
-            assert_eq!(b.len(), 3, "Input B length must be 3");
-            assert_eq!(out.len(), 3, "Output length must be 3");
-            self.mix_color_3ch(Vec3::from_slice(a), Vec3::from_slice(b), a_to_b)
-                .write_to_slice(out);
-        }
-
-        #[inline]
-        fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
-            assert_eq!(media.len(), 3, "Input array length must be 3");
-            self.to_pcs_3ch(Vec3::from_slice(media), intent)
-        }
-
-        #[inline]
-        fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
-            assert_eq!(out.len(), 3, "Output array length must be 3");
-            self.from_pcs_3ch(pcs, intent).write_to_slice(out);
-        }
-    };
-}
-
 /// Profile connecting space in tristimulus values
 ///
 /// This is the color space that perform no conversion on values between media space and profile connecting space. The
@@ -57,21 +26,33 @@ macro_rules! impl_3ch_profile {
 pub struct PcsXyz;
 
 impl ColorProfile for PcsXyz {
-    impl_3ch_profile!();
-
     #[inline]
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
-        Vec3::lerp(a, b, a_to_b)
+    fn color_channels(&self) -> NonZero<usize> {
+        // SAFETY: 3 is non-zero
+        unsafe { NonZero::new_unchecked(3) }
     }
 
     #[inline]
-    fn to_pcs_3ch(&self, media: Vec3, _: RenderingIntent) -> Vec3 {
-        media
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
+        assert_eq!(3, a.len());
+        assert_eq!(3, b.len());
+        assert_eq!(3, out.len());
+
+        for ((a, b), out) in a.iter().zip(b).zip(out) {
+            *out = *a + (*b - *a) * a_to_b;
+        }
     }
 
     #[inline]
-    fn from_pcs_3ch(&self, pcs: Vec3, _: RenderingIntent) -> Vec3 {
-        pcs
+    fn to_pcs(&self, media: &[f32], _: RenderingIntent) -> Vec3 {
+        assert_eq!(3, media.len());
+        Vec3::from_slice(media)
+    }
+
+    #[inline]
+    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], _: RenderingIntent) {
+        assert_eq!(3, out.len());
+        pcs.write_to_slice(out);
     }
 }
 
@@ -82,21 +63,33 @@ impl ColorProfile for PcsXyz {
 pub struct PcsLab;
 
 impl ColorProfile for PcsLab {
-    impl_3ch_profile!();
-
     #[inline]
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
-        Vec3::lerp(a, b, a_to_b)
+    fn color_channels(&self) -> NonZero<usize> {
+        // SAFETY: 3 is non-zero
+        unsafe { NonZero::new_unchecked(3) }
     }
 
     #[inline]
-    fn to_pcs_3ch(&self, media: Vec3, _: RenderingIntent) -> Vec3 {
-        lab2xyz(media, D50)
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
+        assert_eq!(3, a.len());
+        assert_eq!(3, b.len());
+        assert_eq!(3, out.len());
+
+        for ((a, b), out) in a.iter().zip(b).zip(out) {
+            *out = *a + (*b - *a) * a_to_b;
+        }
     }
 
     #[inline]
-    fn from_pcs_3ch(&self, pcs: Vec3, _: RenderingIntent) -> Vec3 {
-        xyz2lab(pcs, D50)
+    fn to_pcs(&self, media: &[f32], _: RenderingIntent) -> Vec3 {
+        assert_eq!(3, media.len());
+        lab2xyz(Vec3::from_slice(media), D50)
+    }
+
+    #[inline]
+    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], _: RenderingIntent) {
+        assert_eq!(3, out.len());
+        xyz2lab(pcs, D50).write_to_slice(out);
     }
 }
 
@@ -108,23 +101,38 @@ impl ColorProfile for PcsLab {
 pub struct Srgb;
 
 impl ColorProfile for Srgb {
-    impl_3ch_profile!();
-
     #[inline]
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
-        Vec3::lerp(a, b, a_to_b)
+    fn color_channels(&self) -> NonZero<usize> {
+        // SAFETY: 3 is non-zero
+        unsafe { NonZero::new_unchecked(3) }
     }
 
     #[inline]
-    fn to_pcs_3ch(&self, rgb: Vec3, intent: RenderingIntent) -> Vec3 {
-        Scrgb.to_pcs_3ch(rgb.map(|x| SRGB_TRC.to_linear(x)), intent)
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
+        assert_eq!(3, a.len());
+        assert_eq!(3, b.len());
+        assert_eq!(3, out.len());
+
+        for ((a, b), out) in a.iter().zip(b).zip(out) {
+            *out = *a + (*b - *a) * a_to_b;
+        }
     }
 
     #[inline]
-    fn from_pcs_3ch(&self, pcs: Vec3, intent: RenderingIntent) -> Vec3 {
-        Scrgb
-            .from_pcs_3ch(pcs, intent)
+    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
+        assert_eq!(3, media.len());
+        let srgb = Vec3::from_slice(media);
+        Scrgb.to_pcs(&srgb.map(|x| SRGB_TRC.to_linear(x)).to_array(), intent)
+    }
+
+    #[inline]
+    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
+        assert_eq!(3, out.len());
+        let mut aux = [0.0; 3];
+        Scrgb.from_pcs(pcs, &mut aux, intent);
+        Vec3::from_slice(&aux)
             .map(|y| SRGB_TRC.from_linear(y))
+            .write_to_slice(out);
     }
 }
 
@@ -136,16 +144,27 @@ impl ColorProfile for Srgb {
 pub struct Scrgb;
 
 impl ColorProfile for Scrgb {
-    impl_3ch_profile!();
-
     #[inline]
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
-        Vec3::lerp(a, b, a_to_b)
+    fn color_channels(&self) -> NonZero<usize> {
+        // SAFETY: 3 is non-zero
+        unsafe { NonZero::new_unchecked(3) }
     }
 
     #[inline]
-    fn to_pcs_3ch(&self, rgb: Vec3, intent: RenderingIntent) -> Vec3 {
-        let xyz = SCRGB_TO_XYZ * rgb;
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
+        assert_eq!(3, a.len());
+        assert_eq!(3, b.len());
+        assert_eq!(3, out.len());
+
+        for ((a, b), out) in a.iter().zip(b).zip(out) {
+            *out = *a + (*b - *a) * a_to_b;
+        }
+    }
+
+    #[inline]
+    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
+        assert_eq!(3, media.len());
+        let xyz = SCRGB_TO_XYZ * Vec3::from_slice(media);
         match intent {
             RenderingIntent::Absolute => xyz,
             _ => CHROMATIC_ADAPTATION_D65_D50 * xyz,
@@ -153,13 +172,14 @@ impl ColorProfile for Scrgb {
     }
 
     #[inline]
-    fn from_pcs_3ch(&self, pcs: Vec3, intent: RenderingIntent) -> Vec3 {
+    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
+        assert_eq!(3, out.len());
         let xyz = match intent {
             RenderingIntent::Absolute => pcs,
             _ => CHROMATIC_ADAPTATION_D65_D50.inverse() * pcs,
         };
         let rgb = SCRGB_TO_XYZ.inverse() * xyz;
-        rgb
+        rgb.write_to_slice(out);
     }
 }
 
@@ -172,15 +192,27 @@ impl ColorProfile for Scrgb {
 pub struct Oklab;
 
 impl ColorProfile for Oklab {
-    impl_3ch_profile!();
-
     #[inline]
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
-        Vec3::lerp(a, b, a_to_b)
+    fn color_channels(&self) -> NonZero<usize> {
+        // SAFETY: 3 is non-zero
+        unsafe { NonZero::new_unchecked(3) }
     }
 
     #[inline]
-    fn to_pcs_3ch(&self, lab: Vec3, intent: RenderingIntent) -> Vec3 {
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
+        assert_eq!(3, a.len());
+        assert_eq!(3, b.len());
+        assert_eq!(3, out.len());
+
+        for ((a, b), out) in a.iter().zip(b).zip(out) {
+            *out = *a + (*b - *a) * a_to_b;
+        }
+    }
+
+    #[inline]
+    fn to_pcs(&self, media: &[f32], intent: RenderingIntent) -> Vec3 {
+        assert_eq!(3, media.len());
+        let lab = Vec3::from_slice(media);
         let lms = OKLAB_M2.inverse() * lab;
         let lms = lms.powf(3.0);
         let xyz = OKLAB_M1.inverse() * lms;
@@ -191,7 +223,7 @@ impl ColorProfile for Oklab {
     }
 
     #[inline]
-    fn from_pcs_3ch(&self, pcs: Vec3, intent: RenderingIntent) -> Vec3 {
+    fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent) {
         let xyz = match intent {
             RenderingIntent::Absolute => pcs,
             _ => CHROMATIC_ADAPTATION_D65_D50.inverse() * pcs,
@@ -199,6 +231,6 @@ impl ColorProfile for Oklab {
         let lms = OKLAB_M1 * xyz;
         let lms = lms.map(|x| x.cbrt());
         let lab = OKLAB_M2 * lms;
-        lab
+        lab.write_to_slice(out);
     }
 }

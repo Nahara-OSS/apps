@@ -29,7 +29,7 @@
 
 use core::num::NonZero;
 
-use glam::{Vec3, vec3};
+use glam::Vec3;
 
 /// Represent a color profile
 ///
@@ -59,19 +59,7 @@ pub trait ColorProfile {
     /// # Panics
     ///
     /// Panics if the length of A, B or output arrays does not equals to [ColorProfile::color_channels].
-    #[inline]
-    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]) {
-        let channels = self.color_channels().get();
-        assert_eq!(a.len(), channels, "Input A length must be {channels}");
-        assert_eq!(b.len(), channels, "Input B length must be {channels}");
-        assert_eq!(out.len(), channels, "Output length must be {channels}");
-
-        let b_to_a = 1.0 - a_to_b;
-
-        for ((out, a), b) in out.iter_mut().zip(a).zip(b) {
-            *out = a * b_to_a + b * a_to_b;
-        }
-    }
+    fn mix_color(&self, a: &[f32], b: &[f32], a_to_b: f32, out: &mut [f32]);
 
     /// Convert media color space values to profile connecting space
     ///
@@ -86,52 +74,6 @@ pub trait ColorProfile {
     ///
     /// Panics if the length of output array does not equals to [ColorProfile::color_channels].
     fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent);
-
-    /// A 3-channel version of [ColorProfile::mix_color]
-    ///
-    /// # Panics
-    ///
-    /// Panics if [ColorProfile::color_channels] does not equals to 3 before calling this method.
-    fn mix_color_3ch(&self, a: Vec3, b: Vec3, a_to_b: f32) -> Vec3 {
-        assert_eq!(
-            self.color_channels().get(),
-            3,
-            "Only works on 3-channel color profile"
-        );
-        let mut out = [0.0; 3];
-        self.mix_color(&a.to_array(), &b.to_array(), a_to_b, &mut out);
-        Vec3::from_array(out)
-    }
-
-    /// A 3-channel version of [ColorProfile::to_pcs]
-    ///
-    /// # Panics
-    ///
-    /// Panics if [ColorProfile::color_channels] does not equals to 3 before calling this method.
-    fn to_pcs_3ch(&self, media: Vec3, intent: RenderingIntent) -> Vec3 {
-        assert_eq!(
-            self.color_channels().get(),
-            3,
-            "Only works on 3-channel color profile"
-        );
-        self.to_pcs(&media.to_array(), intent)
-    }
-
-    /// A 3-channel version of [ColorProfile::from_pcs]
-    ///
-    /// # Panics
-    ///
-    /// Panics if [ColorProfile::color_channels] does not equals to 3 before calling this method.
-    fn from_pcs_3ch(&self, pcs: Vec3, intent: RenderingIntent) -> Vec3 {
-        assert_eq!(
-            self.color_channels().get(),
-            3,
-            "Only works on 3-channel color profile"
-        );
-        let mut media = [0.0; 3];
-        self.from_pcs(pcs, &mut media, intent);
-        vec3(media[0], media[1], media[2])
-    }
 }
 
 /// Rendering intents
