@@ -1,5 +1,5 @@
 use core::f32;
-use std::{error::Error, fs::File, str::FromStr};
+use std::{error::Error, fs::File, mem::MaybeUninit, num::NonZero, str::FromStr, thread};
 
 use clap::{Parser, Subcommand, ValueEnum};
 use glam::{Vec3, vec3};
@@ -9,21 +9,46 @@ use nahara_colorist::{
     utils::mix_color,
 };
 
+const CHANNELS: usize = 3;
+
 fn main() -> Result<(), Box<dyn Error>> {
     let cli = Cli::parse();
-    let mut data = Box::<[u8]>::new_uninit_slice(cli.width * cli.height * 3);
+    let pixels = cli.width * cli.height;
+    let pixels_per_thread = pixels / cli.thread_count.get();
+    let mut data = Box::<[u8]>::new_uninit_slice(pixels * CHANNELS);
     let intent = cli.intent.to_colorist();
 
-    for (i, pixel) in data.chunks_exact_mut(3).enumerate() {
-        let ix = i % cli.width;
-        let iy = i / cli.width;
-        let x = ix as f32 / (cli.width - 1) as f32;
-        let y = iy as f32 / (cli.height - 1) as f32;
-        let Vec3 { x, y, z } = cli.ty.sample(x, y, cli.mix_space, intent) * 255.0;
-        pixel[0].write(x as u8);
-        pixel[1].write(y as u8);
-        pixel[2].write(z as u8);
-    }
+    thread::scope(|scope| {
+        let mut main_slice = &mut *data;
+
+        for worker_id in 0..cli.thread_count.get() - 1 {
+            let (worker_slice, extra_slice) = main_slice.split_at_mut(pixels_per_thread * CHANNELS);
+            let gradient_type = &cli.ty;
+            main_slice = extra_slice;
+
+            scope.spawn(move || {
+                render_to_slice(
+                    worker_slice,
+                    worker_id * pixels_per_thread,
+                    cli.width,
+                    cli.height,
+                    gradient_type,
+                    cli.mix_space,
+                    intent,
+                );
+            });
+        }
+
+        render_to_slice(
+            main_slice,
+            (cli.thread_count.get() - 1) * pixels_per_thread,
+            cli.width,
+            cli.height,
+            &cli.ty,
+            cli.mix_space,
+            intent,
+        );
+    });
 
     // SAFETY: the data is initialized in for-loop
     let data = unsafe { data.assume_init() };
@@ -42,6 +67,27 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn render_to_slice(
+    slice: &mut [MaybeUninit<u8>],
+    start: usize,
+    width: usize,
+    height: usize,
+    ty: &GradientType,
+    mix_space: MixingSpace,
+    intent: RenderingIntent,
+) {
+    for (i, pixel) in slice.chunks_exact_mut(3).enumerate() {
+        let ix = (i + start) % width;
+        let iy = (i + start) / width;
+        let x = ix as f32 / (width - 1) as f32;
+        let y = iy as f32 / (height - 1) as f32;
+        let Vec3 { x, y, z } = ty.sample(x, y, mix_space, intent) * 255.0;
+        pixel[0].write(x as u8);
+        pixel[1].write(y as u8);
+        pixel[2].write(z as u8);
+    }
+}
+
 /// Generate a gradient bitmap with colors mixed in specific color spaces
 #[derive(Parser)]
 struct Cli {
@@ -58,7 +104,7 @@ struct Cli {
     height: usize,
 
     /// Color mixing space
-    #[arg(long, default_value_t = MixingSpace::Srgb)]
+    #[arg(long, value_name = "SPACE", default_value_t = MixingSpace::Srgb)]
     mix_space: MixingSpace,
 
     /// Rendering intent when converting between sRGB and color mixing space
@@ -68,6 +114,10 @@ struct Cli {
     /// Silent mode
     #[arg(short = 's', long)]
     silent: bool,
+
+    /// Number of threads to run in parallel
+    #[arg(long, value_name = "THREADS", default_value_t = unsafe { NonZero::new_unchecked(1) })]
+    thread_count: NonZero<usize>,
 
     #[command(subcommand)]
     ty: GradientType,
