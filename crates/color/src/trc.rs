@@ -24,13 +24,7 @@ pub enum TransferFn {
     Lookup(LookupTransferFn),
 
     /// Parametric curve type 3
-    Type3 {
-        g: f32,
-        a: f32,
-        b: f32,
-        c: f32,
-        d: f32,
-    },
+    Type3(TransferFnType3),
 }
 
 impl TransferFn {
@@ -38,29 +32,9 @@ impl TransferFn {
     pub fn to_linear(&self, x: f32) -> f32 {
         match self {
             Self::Identity => x,
-
-            Self::Gamma(g) => match g {
-                1.0 => x,
-                2.0 => x * x,
-                3.0 => x * x * x,
-                _ => x.powf(*g),
-            },
-
+            Self::Gamma(g) => x.signum() * x.abs().powf(*g),
             Self::Lookup(lut) => lut.to_linear(x),
-
-            Self::Type3 { g, a, b, c, d } => {
-                if x >= *d {
-                    let z = a * x + b;
-
-                    match g {
-                        2.0 => z * z,
-                        3.0 => z * z * z,
-                        _ => z.powf(*g),
-                    }
-                } else {
-                    c * x
-                }
-            }
+            Self::Type3(f) => f.to_linear(x),
         }
     }
 
@@ -68,29 +42,9 @@ impl TransferFn {
     pub fn from_linear(&self, y: f32) -> f32 {
         match self {
             Self::Identity => y,
-
-            Self::Gamma(g) => match g {
-                2.0 => y.sqrt(),
-                3.0 => y.cbrt(),
-                _ => y.powf(1.0 / g),
-            },
-
+            Self::Gamma(g) => y.signum() * y.abs().powf(1.0 / *g),
             Self::Lookup(lut) => lut.from_linear(y),
-
-            Self::Type3 { g, a, b, c, d } => {
-                if y >= *c * *d {
-                    let z = match g {
-                        1.0 => y,
-                        2.0 => y.sqrt(),
-                        3.0 => y.cbrt(),
-                        _ => y.powf(1.0 / g),
-                    };
-
-                    (z - b) / a
-                } else {
-                    y / c
-                }
-            }
+            Self::Type3(f) => f.from_linear(y),
         }
     }
 }
@@ -183,6 +137,99 @@ impl Display for LookupTransferFnError {
             Self::InvalidTable => write!(f, "Lookup table have less than 2 elements"),
             Self::UnsortedTable => write!(f, "Lookup table is not sorted in increasing order"),
         }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct TransferFnType3 {
+    pub g: f32,
+    pub a: f32,
+    pub b: f32,
+    pub c: f32,
+    pub d: f32,
+}
+
+impl TransferFnType3 {
+    #[inline]
+    pub fn to_linear(&self, x: f32) -> f32 {
+        if x >= self.d {
+            let z = self.a * x + self.b;
+            z.signum() * z.abs().powf(self.g)
+        } else {
+            self.c * x
+        }
+    }
+
+    #[inline]
+    pub fn from_linear(&self, y: f32) -> f32 {
+        if y >= self.c * self.d {
+            let z = y.signum() * y.abs().powf(1.0 / self.g);
+            (z - self.b) / self.a
+        } else {
+            y / self.c
+        }
+    }
+
+    /// Generatel WESL module
+    ///
+    /// The generated module contains the following items:
+    ///
+    /// ```plain
+    /// // Scalar
+    /// public fn toLinear(x: f32) -> f32;
+    /// public fn fromLinear(y: f32) -> f32;
+    /// 
+    /// // Vector
+    /// public fn toLinearVec3f(x: vec3f) -> vec3f;
+    /// public fn fromLinearVec3f(y: vec3f) -> vec3f;
+    /// ```
+    #[cfg(feature = "wesl")]
+    #[inline]
+    pub fn generate_wesl(&self) -> wesl::syntax::TranslationUnit {
+        use std::str::FromStr;
+
+        wesl::syntax::TranslationUnit::from_str(
+            format!(
+                "
+                const G = {};
+                const A = {};
+                const B = {};
+                const C = {};
+                const D = {};
+
+                public fn toLinear(x: f32) -> f32 {{
+                    let f = C * x;
+                    let z = A * x + B;
+                    let t = sign(z) * pow(abs(z), G);
+                    return select(f, t, x >= D);
+                }}
+
+                public fn fromLinear(y: f32) -> f32 {{
+                    let f = y / C;
+                    let z = sign(y) * pow(abs(y), 1.0 / G);
+                    let t = (z - B) / A;
+                    return select(f, t, y >= C * D);
+                }}
+
+                public fn toLinearVec3f(x: vec3f) -> vec3f {{
+                    let f = C * x;
+                    let z = A * x + B;
+                    let t = sign(z) * pow(abs(z), vec3f(G));
+                    return select(f, t, x >= vec3f(D));
+                }}
+
+                public fn fromLinearVec3f(y: vec3f) -> vec3f {{
+                    let f = y / C;
+                    let z = sign(y) * pow(abs(y), 1.0 / vec3f(G));
+                    let t = (z - B) / A;
+                    return select(f, t, y >= vec3f(C * D));
+                }}
+                ",
+                self.g, self.a, self.b, self.c, self.d
+            )
+            .as_str(),
+        )
+        .unwrap()
     }
 }
 

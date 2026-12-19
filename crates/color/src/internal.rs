@@ -1,6 +1,6 @@
 use glam::{Mat3, Vec3, vec3};
 
-use crate::trc::TransferFn;
+use crate::trc::TransferFnType3;
 
 /// Matrix to apply chromatic adaptation from D65 to D50 using Bradford method
 pub const CHROMATIC_ADAPTATION_D65_D50: Mat3 = Mat3 {
@@ -22,7 +22,7 @@ pub const CHROMATIC_ADAPTATION_D65_D50: Mat3 = Mat3 {
 };
 
 /// Tone response curve for sRGB
-pub const SRGB_TRC: TransferFn = TransferFn::Type3 {
+pub const SRGB_TRC: TransferFnType3 = TransferFnType3 {
     g: 2.4,
     a: 1.0 / 1.055,
     b: 0.055 / 1.055,

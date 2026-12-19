@@ -74,6 +74,35 @@ pub trait ColorProfile {
     ///
     /// Panics if the length of output array does not equals to [ColorProfile::color_channels].
     fn from_pcs(&self, pcs: Vec3, out: &mut [f32], intent: RenderingIntent);
+
+    /// Check whether WESL can be generated from this color profile
+    ///
+    /// Although [ColorProfile::generate_wesl] returns [Option] which can also be used for detecting whether the color
+    /// profile can be used to generate WESL, this method is recommended for checking since it doesn't have to generate
+    /// WESL module when the color profile can generate WESL.
+    #[cfg(feature = "wesl")]
+    fn can_generate_wesl(&self) -> bool;
+
+    /// Generate WESL module
+    /// 
+    /// The `package` module path points to the main color profile module containing following items:
+    /// 
+    /// ```plain
+    /// public alias Color = <type based on number of channels>;
+    /// public fn mixColor(a: Color, b: Color, a_to_b: f32) -> Color;
+    /// public fn toPcs(media: Color, intent: u32) -> vec3f;
+    /// public fn fromPcs(pcs: vec3f, intent: u32) -> Color;
+    /// ```
+    /// 
+    /// The type alias `package::Color` is aliased depending on number of channels:
+    /// 
+    /// - 1 channel: `f32`;
+    /// - 2 channels: `vec2f`;
+    /// - 3 channels: `vec3f`;
+    /// - 4 channels: `vec4f`;
+    /// - More than 4 channels: `array<f32, N>` where `N` is [ColorProfile::color_channels]
+    #[cfg(feature = "wesl")]
+    fn generate_wesl(&self) -> Option<Box<dyn wesl::Resolver>>;
 }
 
 /// Rendering intents
@@ -91,7 +120,7 @@ pub enum RenderingIntent {
     /// [ColorProfile::from_pcs], the input is chromatically adapted to XYZ D50, so if the media white point is
     /// different, the implementation should reverse the chromatic adaptation step.
     #[default]
-    Relative,
+    Relative = 0,
 
     /// PCS-absolute colorimetric rendering intent
     ///
@@ -102,7 +131,7 @@ pub enum RenderingIntent {
     /// When implementing [ColorProfile::to_pcs], the output should be kept as-is (rather than being chromatically
     /// adapted, unlike relative colorimetric). When implementing [ColorProfile::from_pcs], the input should be treated
     /// as if it were illuminated under media white point.
-    Absolute,
+    Absolute = 1,
 
     /// Vendor-specific perceptual rendering intent
     ///
@@ -114,7 +143,7 @@ pub enum RenderingIntent {
     ///
     /// Not all color profile supports perceptual rendering intent. When a profile doesn't support perceptual intent, it
     /// should fallback to relative colorimetric instead.
-    Perceptual,
+    Perceptual = 2,
 
     /// Vendor-specific saturation rendering intent
     ///
@@ -123,5 +152,5 @@ pub enum RenderingIntent {
     ///
     /// Not all color profile supports saturation rendering intent. When a profile doesn't support saturation intent, it
     /// should fallback to relative colorimetric instead.
-    Saturation,
+    Saturation = 3,
 }

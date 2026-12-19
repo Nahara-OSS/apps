@@ -41,6 +41,7 @@ pub const PACKAGE: StaticPackage = wesl_package!(
     name: "nahara_colorist",
     dependencies: [],
     root: wesl_module!("nahara_colorist" => "", {
+        wesl_module!("intent" => include_str!("./intent.wesl")),
         wesl_module!("model" => include_str!("./model.wesl"))
     })
 );

@@ -15,6 +15,7 @@ gpui_platform = "0.3"
 nahara-colorist = { path = "crates/color" }
 num-traits = "0.2"
 png = "0.18"
+pollster = "1"
 sha2 = "0.11"
 ureq = "3.5"
 wesl = "0.6"
