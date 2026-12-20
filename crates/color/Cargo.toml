@@ -17,3 +17,5 @@ wesl = { workspace = true, optional = true }
 [dev-dependencies]
 clap = { workspace = true, features = ["derive"] }
 png.workspace = true
+pollster.workspace = true
+wgpu.workspace = true
