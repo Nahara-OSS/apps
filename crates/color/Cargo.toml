@@ -7,12 +7,13 @@ edition.workspace = true
 
 [features]
 default = []
-wesl = ["dep:wesl"]
+wesl = ["dep:wesl", "dep:nahara-crablib-wesl"]
 
 [dependencies]
 glam.workspace = true
 num-traits.workspace = true
 wesl = { workspace = true, optional = true }
+nahara-crablib-wesl = { workspace = true, optional = true }
 
 [dev-dependencies]
 clap = { workspace = true, features = ["derive"] }

@@ -3265,6 +3265,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "glam",
+ "nahara-crablib-wesl",
  "num-traits",
  "png",
  "pollster 1.0.3",
@@ -3285,6 +3286,13 @@ name = "nahara-crablib-math"
 version = "0.1.0"
 dependencies = [
  "num-traits",
+]
+
+[[package]]
+name = "nahara-crablib-wesl"
+version = "0.1.0"
+dependencies = [
+ "wesl",
 ]
 
 [[package]]

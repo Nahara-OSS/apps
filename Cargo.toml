@@ -13,6 +13,7 @@ glam = "0.34"
 gpui = "0.3"
 gpui_platform = "0.3"
 nahara-colorist = { path = "crates/color" }
+nahara-crablib-wesl = { path = "crates/wesl" }
 num-traits = "0.2"
 png = "0.18"
 pollster = "1"
