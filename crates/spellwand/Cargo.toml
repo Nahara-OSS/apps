@@ -1,0 +1,11 @@
+#:schema https://www.schemastore.org/cargo.json
+[package]
+name = "nahara-spellwand"
+license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+
+[features]
+
+[dependencies]
+glam.workspace = true

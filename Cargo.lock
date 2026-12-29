@@ -3296,6 +3296,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nahara-spellwand"
+version = "0.1.0"
+dependencies = [
+ "glam",
+]
+
+[[package]]
 name = "nahara-ui-toolkit"
 version = "0.1.0"
 dependencies = [
@@ -3303,8 +3310,13 @@ dependencies = [
  "gpui",
  "gpui_platform",
  "nahara-colorist",
+ "pollster 1.0.3",
+ "raw-window-handle",
  "sha2",
  "ureq",
+ "wayland-client",
+ "wayland-protocols",
+ "wgpu",
  "zip",
 ]
 
