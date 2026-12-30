@@ -1,0 +1,15 @@
+#:schema https://www.schemastore.org/cargo.json
+[package]
+name = "nahara-crablib-wgpu"
+license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+
+[features]
+
+[dependencies]
+ash.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true

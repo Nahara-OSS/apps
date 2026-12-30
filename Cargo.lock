@@ -3296,6 +3296,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nahara-crablib-wgpu"
+version = "0.1.0"
+dependencies = [
+ "ash",
+ "pollster 1.0.3",
+ "wgpu",
+]
+
+[[package]]
 name = "nahara-spellwand"
 version = "0.1.0"
 dependencies = [

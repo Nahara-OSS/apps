@@ -8,6 +8,7 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace.dependencies]
+ash = "0.38"
 clap = "4.6"
 glam = "0.34"
 gpui = "0.3"
