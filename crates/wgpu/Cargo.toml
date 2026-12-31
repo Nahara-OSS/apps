@@ -12,4 +12,6 @@ ash.workspace = true
 wgpu.workspace = true
 
 [dev-dependencies]
+bytemuck.workspace = true
+pipewire.workspace = true
 pollster.workspace = true
